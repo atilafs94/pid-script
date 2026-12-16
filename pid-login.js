@@ -1,104 +1,280 @@
-<div id="pidLoginApp"
-     data-js="https://cdn.jsdelivr.net/gh/atilafs94/pid-script@main/pid-login.js?v=1"
-     data-auth-url="https://default5f6fd11ecdf545a59338b501dcefea.b5.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/02/workflows/51445cd5f6e44ed784cdc0fcf68de341/triggers/manual/paths/invoke?api-version=1&amp;sp=%2Ftriggers%2Fmanual%2Frun&amp;sv=1.0&amp;sig=OCg4yqZ3alPrFz6FHc_24Vii_7LJHY_caMGzT1u528g"
-     data-next-url="https://tjpa.jus.br/PortalExterno/institucional/OperadorPID/1643300-teste1.xhtml"
-     data-first-access-url="COLE_AQUI_A_URL_DA_PAGINA_DE_PRIMEIRO_ACESSO"
-     style="position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;z-index:2147483647;overflow-y:auto;overflow-x:hidden;background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#0c4a6e 100%);padding:24px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;justify-content:center;">
-	<div style="width:100%;max-width:430px;margin:auto;background:#ffffff;border:1px solid rgba(226,232,240,0.9);border-radius:16px;padding:28px;box-sizing:border-box;box-shadow:0 24px 50px -12px rgba(2,6,23,0.45);">
+(function () {
+  function initLogin() {
+    var app = document.getElementById("pidLoginApp");
+    var btnGo = document.getElementById("pidBtnGo");
+    if (!app || !btnGo) return false;
+    if (app.getAttribute("data-login-bound") === "1") return true;
+    app.setAttribute("data-login-bound", "1");
 
-		<!-- BOTÃO DE 1º ACESSO ACIMA DO LOGIN -->
-		<div style="display:flex;justify-content:space-between;align-items:center;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 14px;margin-bottom:20px;gap:10px;">
-			<div style="font-size:12px;color:#0369a1;line-height:1.3;">
-				<strong style="display:block;font-size:12px;color:#0c4a6e;">Ainda não tem senha?</strong>
-				Ative seu acesso institucional
-			</div>
-			<button id="pidBtnPrimeiroAcesso" type="button"
-			        style="padding:8px 13px;background:#0284c7;color:#ffffff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">
-				1º acesso
-			</button>
-		</div>
+    var boxEntrar = document.getElementById("pidBoxEntrar");
+    var boxRec = document.getElementById("pidBoxRec");
+    var inpUser = document.getElementById("pidUser");
+    var inpPass = document.getElementById("pidPass");
+    var msgLogin = document.getElementById("pidMsgLogin");
 
-		<!-- TELA DE ENTRAR -->
-		<div id="pidBoxEntrar">
-			<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
-				<img alt="TJPA" src="https://www.tjpa.jus.br/CMSPortal/VisualizarImagem?idImagem=2313117"
-				     style="width:42px;height:47px;object-fit:contain;flex-shrink:0;" />
-				<div>
-					<h3 style="margin:0;font-size:19px;font-weight:800;color:#0f172a;letter-spacing:-0.02em;">
-						Acesso ao Registro &mdash; PID
-					</h3>
-					<p style="margin:3px 0 0;font-size:12.5px;color:#64748b;">
-						Entre com seu usuário do TJPA e senha cadastrada.
-					</p>
-				</div>
-			</div>
+    var btnPrimeiroAcesso = document.getElementById("pidBtnPrimeiroAcesso");
+    var linkRec = document.getElementById("pidLinkRec");
+    var linkVoltar = document.getElementById("pidLinkVoltar");
 
-			<label for="pidUser" style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#334155;text-transform:uppercase;letter-spacing:0.04em;">
-				Usuário
-			</label>
-			<input id="pidUser" placeholder="ex: joao.silva" type="text"
-			       style="width:100%;box-sizing:border-box;padding:11px 13px;margin-bottom:14px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;color:#0f172a;background:#f8fafc;outline:none;" />
+    var inpRecUser = document.getElementById("pidRecUser");
+    var btnRec = document.getElementById("pidBtnRec");
+    var msgRec = document.getElementById("pidMsgRec");
 
-			<label for="pidPass" style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#334155;text-transform:uppercase;letter-spacing:0.04em;">
-				Senha
-			</label>
-			<input id="pidPass" placeholder="Digite sua senha" type="password"
-			       style="width:100%;box-sizing:border-box;padding:11px 13px;margin-bottom:18px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;color:#0f172a;background:#f8fafc;outline:none;" />
+    function showMsg(el, text, kind) {
+      if (!el) return;
+      el.style.display = "block";
+      el.textContent = text;
+      if (kind === "error") {
+        el.style.background = "#fef2f2";
+        el.style.color = "#b91c1c";
+        el.style.border = "1px solid #fecaca";
+      } else if (kind === "success") {
+        el.style.background = "#f0fdf4";
+        el.style.color = "#15803d";
+        el.style.border = "1px solid #bbf7d0";
+      } else {
+        el.style.background = "#f0f9ff";
+        el.style.color = "#0369a1";
+        el.style.border = "1px solid #bae6fd";
+      }
+    }
 
-			<button id="pidBtnGo" type="button"
-			        style="width:100%;padding:12px;background:linear-gradient(135deg,#0284c7 0%,#1d4ed8 100%);color:#ffffff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 8px 18px -6px rgba(29,78,216,0.45);">
-				Entrar no Sistema
-			</button>
+    function hideMsg(el) {
+      if (!el) return;
+      el.style.display = "none";
+      el.textContent = "";
+    }
 
-			<div style="margin-top:14px;text-align:center;">
-				<button id="pidLinkRec" type="button"
-				        style="background:none;border:none;color:#0284c7;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:underline;">
-					Esqueci minha senha
-				</button>
-			</div>
+    function toggleBox(showRecovery) {
+      hideMsg(msgLogin);
+      hideMsg(msgRec);
+      if (boxEntrar) boxEntrar.style.display = showRecovery ? "none" : "block";
+      if (boxRec) boxRec.style.display = showRecovery ? "block" : "none";
+      if (showRecovery && inpRecUser) {
+        inpRecUser.focus();
+      } else if (!showRecovery && inpUser) {
+        inpUser.focus();
+      }
+    }
 
-			<div id="pidMsgLogin" style="display:none;margin-top:14px;padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:600;"></div>
-		</div>
+    function navigateTo(url) {
+      if (!url) return;
+      try {
+        window.top.location.href = url;
+      } catch (e) {
+        window.location.href = url;
+      }
+    }
 
-		<!-- TELA DE RECUPERAR SENHA -->
-		<div id="pidBoxRec" style="display:none;">
-			<div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
-				<img alt="TJPA" src="https://www.tjpa.jus.br/CMSPortal/VisualizarImagem?idImagem=2313117"
-				     style="width:42px;height:47px;object-fit:contain;flex-shrink:0;" />
-				<div>
-					<h3 style="margin:0;font-size:19px;font-weight:800;color:#0f172a;letter-spacing:-0.02em;">
-						Recuperar Senha
-					</h3>
-					<p style="margin:3px 0 0;font-size:12.5px;color:#64748b;">
-						Enviaremos uma nova senha para o seu e-mail institucional.
-					</p>
-				</div>
-			</div>
+    if (btnPrimeiroAcesso) {
+      btnPrimeiroAcesso.addEventListener("click", function (ev) {
+        var firstUrl = (app.getAttribute("data-first-access-url") || "").trim();
+        if (!firstUrl || (firstUrl.indexOf("http") !== 0 && firstUrl.indexOf("/") !== 0)) {
+          ev.preventDefault();
+          showMsg(msgLogin, "Configure a URL da página de 1º acesso no atributo data-first-access-url.", "error");
+          return;
+        }
+        ev.preventDefault();
+        navigateTo(firstUrl);
+      });
+    }
 
-			<label for="pidRecUser" style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#334155;text-transform:uppercase;letter-spacing:0.04em;">
-				Usuário
-			</label>
-			<input id="pidRecUser" placeholder="ex: joao.silva" type="text"
-			       style="width:100%;box-sizing:border-box;padding:11px 13px;margin-bottom:18px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;color:#0f172a;background:#f8fafc;outline:none;" />
+    if (linkRec) {
+      linkRec.addEventListener("click", function () {
+        toggleBox(true);
+      });
+    }
 
-			<button id="pidBtnRec" type="button"
-			        style="width:100%;padding:12px;background:linear-gradient(135deg,#0284c7 0%,#1d4ed8 100%);color:#ffffff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 8px 18px -6px rgba(29,78,216,0.45);">
-				Enviar Nova Senha por E-mail
-			</button>
+    if (linkVoltar) {
+      linkVoltar.addEventListener("click", function () {
+        toggleBox(false);
+      });
+    }
 
-			<div style="margin-top:14px;text-align:center;">
-				<button id="pidLinkVoltar" type="button"
-				        style="background:none;border:none;color:#475569;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:underline;">
-					Voltar para o login
-				</button>
-			</div>
+    function doLogin() {
+      var authUrl = (app.getAttribute("data-auth-url") || "").trim();
+      var nextUrl = (app.getAttribute("data-next-url") || "").trim();
+      var userVal = (inpUser && inpUser.value || "").trim();
+      var passVal = (inpPass && inpPass.value || "").trim();
 
-			<div id="pidMsgRec" style="display:none;margin-top:14px;padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:600;"></div>
-		</div>
+      hideMsg(msgLogin);
 
-	</div>
+      if (!userVal || !passVal) {
+        showMsg(msgLogin, "Preencha usuário e senha para entrar.", "error");
+        if (!userVal && inpUser) inpUser.focus();
+        else if (!passVal && inpPass) inpPass.focus();
+        return;
+      }
 
-	<img alt="" src="https://www.tjpa.jus.br/CMSPortal/VisualizarImagem?idImagem=2313117"
-	     style="display:none;"
-	     onload="if(!window.__pidLoginLoaded){window.__pidLoginLoaded=true;var el=document.getElementById('pidLoginApp');var u=el&&el.getAttribute('data-js');if(u){var s=document.createElement('script');s.src=u;document.body.appendChild(s);}}" />
-</div>
+      if (!authUrl || authUrl.indexOf("http") !== 0) {
+        showMsg(msgLogin, "URL de autenticação não configurada.", "error");
+        return;
+      }
+
+      btnGo.disabled = true;
+      btnGo.style.opacity = "0.75";
+      var oldText = btnGo.textContent;
+      btnGo.textContent = "Autenticando...";
+      showMsg(msgLogin, "Validando credenciais...", "info");
+
+      fetch(authUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          acao: "login",
+          usuario: userVal,
+          senha: passVal
+        })
+      })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.text().then(function (txt) {
+            if (!txt) return { ok: true };
+            try {
+              return JSON.parse(txt);
+            } catch (_) {
+              return { ok: true, mensagem: txt };
+            }
+          });
+        })
+        .then(function (data) {
+          var isDenied =
+            data &&
+            (data.ok === false ||
+              data.autenticado === false ||
+              data.sucesso === false ||
+              data.autorizado === false);
+
+          if (isDenied) {
+            throw new Error(data.mensagem || data.erro || "Usuário ou senha inválidos.");
+          }
+
+          var resolvedName =
+            (data && (data.nome || data.Nome || data.operador || data.Operador || data.usuario || data.Usuario)) ||
+            userVal;
+
+          try {
+            sessionStorage.setItem("tjpa_pid_user", String(resolvedName).trim());
+          } catch (e) {}
+
+          showMsg(msgLogin, "Acesso liberado! Redirecionando...", "success");
+
+          if (nextUrl) {
+            setTimeout(function () {
+              navigateTo(nextUrl);
+            }, 350);
+          } else {
+            btnGo.disabled = false;
+            btnGo.style.opacity = "1";
+            btnGo.textContent = oldText;
+          }
+        })
+        .catch(function (err) {
+          showMsg(msgLogin, err.message || "Falha ao autenticar.", "error");
+          btnGo.disabled = false;
+          btnGo.style.opacity = "1";
+          btnGo.textContent = oldText;
+        });
+    }
+
+    btnGo.addEventListener("click", doLogin);
+
+    [inpUser, inpPass].forEach(function (inp) {
+      if (!inp) return;
+      inp.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") {
+          ev.preventDefault();
+          doLogin();
+        }
+      });
+    });
+
+    if (btnRec) {
+      btnRec.addEventListener("click", function () {
+        var recUrl = (app.getAttribute("data-rec-url") || app.getAttribute("data-auth-url") || "").trim();
+        var recUser = (inpRecUser && inpRecUser.value || "").trim();
+
+        hideMsg(msgRec);
+
+        if (!recUser) {
+          showMsg(msgRec, "Informe seu usuário para solicitar a recuperação.", "error");
+          if (inpRecUser) inpRecUser.focus();
+          return;
+        }
+
+        if (!recUrl || recUrl.indexOf("http") !== 0) {
+          showMsg(msgRec, "URL de recuperação não configurada.", "error");
+          return;
+        }
+
+        btnRec.disabled = true;
+        btnRec.style.opacity = "0.75";
+        var oldRecText = btnRec.textContent;
+        btnRec.textContent = "Enviando...";
+        showMsg(msgRec, "Processando solicitação...", "info");
+
+        fetch(recUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            acao: "recuperar",
+            usuario: recUser
+          })
+        })
+          .then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.text().then(function (txt) {
+              if (!txt) return { ok: true };
+              try {
+                return JSON.parse(txt);
+              } catch (_) {
+                return { ok: true, mensagem: txt };
+              }
+            });
+          })
+          .then(function (data) {
+            if (data && (data.ok === false || data.sucesso === false)) {
+              throw new Error(data.mensagem || data.erro || "Não foi possível enviar a recuperação.");
+            }
+            showMsg(
+              msgRec,
+              (data && data.mensagem) || "Se o usuário for válido, enviaremos as instruções para o e-mail institucional.",
+              "success"
+            );
+          })
+          .catch(function (err) {
+            showMsg(msgRec, err.message || "Erro ao solicitar recuperação.", "error");
+          })
+          .finally(function () {
+            btnRec.disabled = false;
+            btnRec.style.opacity = "1";
+            btnRec.textContent = oldRecText;
+          });
+      });
+    }
+
+    return true;
+  }
+
+  function watchLoginBoot() {
+    if (initLogin()) return;
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (initLogin() || tries > 80) clearInterval(iv);
+    }, 200);
+
+    if (typeof MutationObserver !== "undefined" && document.body) {
+      var obs = new MutationObserver(function () {
+        if (initLogin()) obs.disconnect();
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", watchLoginBoot);
+  } else {
+    watchLoginBoot();
+  }
+})();
