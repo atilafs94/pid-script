@@ -50,14 +50,20 @@
       hideMsg(msgRec);
       if (boxEntrar) boxEntrar.style.display = showRecovery ? "none" : "block";
       if (boxRec) boxRec.style.display = showRecovery ? "block" : "none";
-      if (showRecovery && inpRecUser) {
-        inpRecUser.focus();
-      } else if (!showRecovery && inpUser) {
-        inpUser.focus();
+      if (showRecovery && inpRecUser) inpRecUser.focus();
+      else if (!showRecovery && inpUser) inpUser.focus();
+    }
+
+    function normalizeSameHost(url) {
+      if (!url) return "";
+      if (window.location.hostname === "www.tjpa.jus.br") {
+        url = url.replace("://tjpa.jus.br/", "://www.tjpa.jus.br/");
       }
+      return url;
     }
 
     function navigateTo(url) {
+      url = normalizeSameHost(url);
       if (!url) return;
       try {
         window.top.location.href = url;
@@ -88,6 +94,30 @@
     if (linkVoltar) {
       linkVoltar.addEventListener("click", function () {
         toggleBox(false);
+      });
+    }
+
+    function saveAuthSession(resolvedName, rawUser) {
+      var cleanName = String(resolvedName || rawUser || "").trim();
+      var payload = JSON.stringify({
+        user: cleanName,
+        usuario: cleanName,
+        ts: Date.now()
+      });
+      var stores = [];
+      try { stores.push(window.sessionStorage); } catch (e) {}
+      try { stores.push(window.localStorage); } catch (e) {}
+      try { if (window.top && window.top.sessionStorage) stores.push(window.top.sessionStorage); } catch (e) {}
+
+      stores.forEach(function (st) {
+        if (!st) return;
+        try {
+          st.setItem("tjpa_pid_user", cleanName);
+          st.setItem("tjpa_pid_auth", payload);
+          st.setItem("pid_user", cleanName);
+          st.setItem("pid_usuario", cleanName);
+          st.setItem("pid_auth", "1");
+        } catch (e) {}
       });
     }
 
@@ -153,9 +183,7 @@
             (data && (data.nome || data.Nome || data.operador || data.Operador || data.usuario || data.Usuario)) ||
             userVal;
 
-          try {
-            sessionStorage.setItem("tjpa_pid_user", String(resolvedName).trim());
-          } catch (e) {}
+          saveAuthSession(resolvedName, userVal);
 
           showMsg(msgLogin, "Acesso liberado! Redirecionando...", "success");
 
