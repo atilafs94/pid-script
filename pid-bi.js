@@ -108,7 +108,21 @@
 
   function extractArray(d) {
     if (Array.isArray(d)) return d;
+    if (typeof d === "string") {
+      try {
+        var parsed = JSON.parse(d);
+        return extractArray(parsed);
+      } catch (e) {
+        return [];
+      }
+    }
     if (d && Array.isArray(d.registros)) return d.registros;
+    if (d && typeof d.registros === "string") {
+      try {
+        var parsedReg = JSON.parse(d.registros);
+        if (Array.isArray(parsedReg)) return parsedReg;
+      } catch (e2) {}
+    }
     if (d && Array.isArray(d.value)) return d.value;
     return [];
   }
@@ -133,17 +147,6 @@
     };
   }
 
-  function fetchRange(url, dataInicio, dataFim) {
-    return fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dataInicio: dataInicio, dataFim: dataFim })
-    }).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    });
-  }
-
   window.biLoadData = function () {
     if (window.biLock) return;
     var app = document.getElementById("pidBiApp");
@@ -152,41 +155,25 @@
     var url = (app.getAttribute("data-url") || "").trim();
     if (!url) return;
 
-    var curSt = window.biSt || {};
-    var hasRange = Boolean(curSt.ini || curSt.fim);
-
     window.biLock = true;
     st.textContent = "Carregando...";
     st.style.background = "#e0f2fe";
     st.style.color = "#0369a1";
     st.style.borderColor = "#7dd3fc";
 
-    var reqPromise;
-    if (hasRange) {
-      var reqIni = curSt.ini || "2024-01-01";
-      var reqFim = curSt.fim || "2026-12-31";
-      window.biAllLoaded = false;
-      reqPromise = fetchRange(url, reqIni, reqFim).then(function (d) {
-        return extractArray(d);
-      });
-    } else {
-      reqPromise = Promise.all([
-        fetchRange(url, "2024-01-01", "2024-12-31"),
-        fetchRange(url, "2025-01-01", "2025-12-31"),
-        fetchRange(url, "2026-01-01", "2026-12-31")
-      ]).then(function (results) {
-        window.biAllLoaded = true;
-        var merged = [];
-        for (var i = 0; i < results.length; i++) {
-          merged = merged.concat(extractArray(results[i]));
-        }
-        return merged;
-      });
-    }
-
-    reqPromise
-      .then(function (arr) {
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}"
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (d) {
         window.biLock = false;
+        window.biAllLoaded = true;
+        var arr = extractArray(d);
         window.biRaw = arr.map(mapRecord);
         window.biSt.page = 1;
         st.textContent = "● " + window.biRaw.length.toLocaleString("pt-BR") + " registros";
