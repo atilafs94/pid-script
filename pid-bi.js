@@ -82,6 +82,37 @@
   window.biRaw = window.biRaw || [];
   window.biAllLoaded = window.biAllLoaded || false;
 
+  function isDarkMode() {
+    var app = document.getElementById("pidBiApp");
+    return !!(app && app.getAttribute("data-dark") === "1");
+  }
+
+  function injectDarkStyles() {
+    if (document.getElementById("pidBiDarkCss")) return;
+    var style = document.createElement("style");
+    style.id = "pidBiDarkCss";
+    style.textContent = [
+      '#pidBiApp[data-dark="1"] { background: #020617 !important; color: #f8fafc !important; }',
+      '#pidBiApp[data-dark="1"] #biShell { background: #0f172a !important; border-color: #1e293b !important; color: #f8fafc !important; }',
+      '#pidBiApp[data-dark="1"] #biShell > div { background-color: transparent !important; border-color: #1e293b !important; }',
+      '#pidBiApp[data-dark="1"] #biFilterBar, #pidBiApp[data-dark="1"] #biChipsWrap { background: #1e293b !important; border-color: #334155 !important; }',
+      '#pidBiApp[data-dark="1"] #biKpiTotal, #pidBiApp[data-dark="1"] #biKpiCo2, #pidBiApp[data-dark="1"] #biKpiPids, #pidBiApp[data-dark="1"] #biKpiParceria, #pidBiApp[data-dark="1"] #biKpiTopPid { color: #f8fafc !important; }',
+      '#pidBiApp[data-dark="1"] #biShell [style*="background:#fff"], #pidBiApp[data-dark="1"] #biShell [style*="background: #fff"], #pidBiApp[data-dark="1"] #biShell [style*="background:#ffffff"], #pidBiApp[data-dark="1"] #biShell [style*="background: #ffffff"], #pidBiApp[data-dark="1"] #biShell [style*="background:#f8fafc"], #pidBiApp[data-dark="1"] #biShell [style*="background: #f8fafc"] { background: #1e293b !important; border-color: #334155 !important; color: #f1f5f9 !important; }',
+      '#pidBiApp[data-dark="1"] select, #pidBiApp[data-dark="1"] input { background: #0f172a !important; color: #f8fafc !important; border-color: #475569 !important; color-scheme: dark; }',
+      '#pidBiApp[data-dark="1"] #biBtnTheme, #pidBiApp[data-dark="1"] #biBtnPrevPage, #pidBiApp[data-dark="1"] #biBtnNextPage { background: #1e293b !important; color: #f8fafc !important; border-color: #475569 !important; }',
+      '#pidBiApp[data-dark="1"] #biFilterBar button { background: #0f172a !important; color: #e2e8f0 !important; border-color: #475569 !important; }',
+      '#pidBiApp[data-dark="1"] #biFilterBar button[data-active="1"] { background: #0284c7 !important; color: #ffffff !important; border-color: #0284c7 !important; }',
+      '#pidBiApp[data-dark="1"] #biFilterBar button[data-clear="1"] { background: #450a0a !important; color: #fecaca !important; border-color: #991b1b !important; }',
+      '#pidBiApp[data-dark="1"] #biBtnPdf { background: #450a0a !important; color: #fecaca !important; border-color: #991b1b !important; }',
+      '#pidBiApp[data-dark="1"] table { color: #e2e8f0 !important; }',
+      '#pidBiApp[data-dark="1"] thead, #pidBiApp[data-dark="1"] thead tr, #pidBiApp[data-dark="1"] th { background: #0f172a !important; color: #94a3b8 !important; border-color: #334155 !important; }',
+      '#pidBiApp[data-dark="1"] tbody tr { background: #1e293b !important; border-bottom-color: #334155 !important; }',
+      '#pidBiApp[data-dark="1"] tbody tr:hover { background: #263549 !important; }',
+      '#pidBiApp[data-dark="1"] td { color: #e2e8f0 !important; border-color: #334155 !important; }'
+    ].join("\n");
+    document.head.appendChild(style);
+  }
+
   function normDate(v) {
     if (!v) return "";
     var s = String(v).trim();
@@ -110,8 +141,7 @@
     if (Array.isArray(d)) return d;
     if (typeof d === "string") {
       try {
-        var parsed = JSON.parse(d);
-        return extractArray(parsed);
+        return extractArray(JSON.parse(d));
       } catch (e) {
         return [];
       }
@@ -217,6 +247,7 @@
   function renderBars(containerId, mapObj, stateKey, unitSuffix) {
     var el = document.getElementById(containerId);
     if (!el) return;
+    var dark = isDarkMode();
     var keys = Object.keys(mapObj);
     if (!keys.length) {
       el.innerHTML = "Sem dados para o filtro atual.";
@@ -233,7 +264,7 @@
         var isSel = activeVal === k;
 
         var row = document.createElement("div");
-        row.style.cssText = "cursor:pointer;margin-bottom:8px;padding:4px 6px;border-radius:6px;" + (isSel ? "background:#e0f2fe;" : "");
+        row.style.cssText = "cursor:pointer;margin-bottom:8px;padding:4px 6px;border-radius:6px;" + (isSel ? (dark ? "background:#0c4a6e;" : "background:#e0f2fe;") : "");
         row.addEventListener("click", function () {
           window.biSt = window.biSt || {};
           window.biSt[stateKey] = window.biSt[stateKey] === k ? "" : k;
@@ -242,7 +273,7 @@
         });
 
         var top = document.createElement("div");
-        top.style.cssText = "display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:3px;";
+        top.style.cssText = "display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:3px;color:" + (dark ? "#e2e8f0" : "#1e293b") + ";";
         var lbl = document.createElement("span");
         lbl.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:75%;";
         lbl.textContent = k;
@@ -252,9 +283,9 @@
         top.appendChild(num);
 
         var track = document.createElement("div");
-        track.style.cssText = "height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;";
+        track.style.cssText = "height:7px;background:" + (dark ? "#334155" : "#e2e8f0") + ";border-radius:999px;overflow:hidden;";
         var fill = document.createElement("div");
-        fill.style.cssText = "height:100%;width:" + pct + "%;background:" + (isSel ? "#0369a1" : "#0284c7") + ";border-radius:999px;";
+        fill.style.cssText = "height:100%;width:" + pct + "%;background:" + (isSel ? "#38bdf8" : "#0284c7") + ";border-radius:999px;";
         track.appendChild(fill);
 
         row.appendChild(top);
@@ -267,6 +298,7 @@
   function renderCombo(filtered) {
     var canvas = document.getElementById("biComboCanvas");
     if (!canvas) return;
+    var dark = isDarkMode();
     var ctx = canvas.getContext("2d");
     var w = canvas.width;
     var h = canvas.height;
@@ -279,7 +311,7 @@
     }
     var days = Object.keys(byDay).sort();
     if (!days.length) {
-      ctx.fillStyle = "#64748b";
+      ctx.fillStyle = dark ? "#94a3b8" : "#64748b";
       ctx.font = "12px sans-serif";
       ctx.fillText("Sem registros no período selecionado.", 20, 40);
       canvas.onclick = null;
@@ -305,12 +337,12 @@
       var bx = padL + k * slotW + (slotW - barW) / 2;
       var by = padT + plotH - bh;
       var isSelected = window.biSt && window.biSt.dia === day;
-      ctx.fillStyle = isSelected ? "#0369a1" : "#38bdf8";
+      ctx.fillStyle = isSelected ? "#0284c7" : "#38bdf8";
       ctx.fillRect(bx, by, barW, bh);
       rects.push({ x: padL + k * slotW, w: slotW, day: day });
 
       if (days.length <= 35 || k % Math.ceil(days.length / 18) === 0) {
-        ctx.fillStyle = "#64748b";
+        ctx.fillStyle = dark ? "#94a3b8" : "#64748b";
         ctx.font = "10px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(day.slice(5), padL + k * slotW + slotW / 2, h - 12);
@@ -349,6 +381,7 @@
     var canvas = document.getElementById("biDonutCanvas");
     var legend = document.getElementById("biDonutLegend");
     if (!canvas || !legend) return;
+    var dark = isDarkMode();
     var ctx = canvas.getContext("2d");
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -384,7 +417,7 @@
         var isSel = window.biSt && window.biSt.parceria === k;
 
         var item = document.createElement("div");
-        item.style.cssText = "cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:3px 6px;border-radius:6px;" + (isSel ? "background:#e0f2fe;" : "");
+        item.style.cssText = "cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:3px 6px;border-radius:6px;color:" + (dark ? "#e2e8f0" : "#1e293b") + ";" + (isSel ? (dark ? "background:#0c4a6e;" : "background:#e0f2fe;") : "");
         item.addEventListener("click", function () {
           window.biSt = window.biSt || {};
           window.biSt.parceria = window.biSt.parceria === k ? "" : k;
@@ -411,8 +444,7 @@
 
     ctx.beginPath();
     ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
-    var app = document.getElementById("pidBiApp");
-    ctx.fillStyle = app && app.getAttribute("data-dark") === "1" ? "#0f172a" : "#ffffff";
+    ctx.fillStyle = dark ? "#1e293b" : "#ffffff";
     ctx.fill();
   }
 
@@ -458,6 +490,7 @@
     var btnPrev = document.getElementById("biBtnPrevPage");
     var btnNext = document.getElementById("biBtnNextPage");
     if (!tbody) return;
+    var dark = isDarkMode();
 
     var total = filtered.length;
     var totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -476,11 +509,12 @@
     var startIdx = (page - 1) * PAGE_SIZE;
     var endIdx = Math.min(total, startIdx + PAGE_SIZE);
     var rows = [];
+    var rowBorder = dark ? "#334155" : "#e2e8f0";
 
     for (var i = startIdx; i < endIdx; i++) {
       var r = filtered[i];
       rows.push(
-        '<tr style="border-bottom:1px solid #e2e8f0;">' +
+        '<tr style="border-bottom:1px solid ' + rowBorder + ';">' +
           '<td style="padding:8px 12px;white-space:nowrap;">' + esc(r.data) + "</td>" +
           '<td style="padding:8px 12px;">' + esc(r.mun) + "</td>" +
           '<td style="padding:8px 12px;">' + esc(r.pidNome) + "</td>" +
@@ -507,8 +541,10 @@
   };
 
   window.biToggleTheme = function () {
+    injectDarkStyles();
     var app = document.getElementById("pidBiApp");
     var shell = document.getElementById("biShell");
+    var btnTheme = document.getElementById("biBtnTheme");
     if (!app || !shell) return;
     var isDark = app.getAttribute("data-dark") === "1";
     if (isDark) {
@@ -517,12 +553,14 @@
       app.style.color = "#0f172a";
       shell.style.background = "#ffffff";
       shell.style.borderColor = "#e2e8f0";
+      if (btnTheme) btnTheme.textContent = "Modo Escuro";
     } else {
       app.setAttribute("data-dark", "1");
       app.style.background = "#020617";
       app.style.color = "#f8fafc";
       shell.style.background = "#0f172a";
       shell.style.borderColor = "#1e293b";
+      if (btnTheme) btnTheme.textContent = "Modo Claro";
     }
     if (window.biRun) window.biRun();
   };
@@ -593,8 +631,12 @@
   };
 
   function bindUi() {
-    if (window.biBound) return;
+    var app = document.getElementById("pidBiApp");
+    if (!app) return false;
+    if (app.getAttribute("data-bi-bound") === "1") return true;
+    app.setAttribute("data-bi-bound", "1");
     window.biBound = true;
+    injectDarkStyles();
 
     var btnStatus = document.getElementById("biStatus");
     if (btnStatus) btnStatus.addEventListener("click", window.biLoadData);
@@ -648,6 +690,8 @@
       var btns = bar.querySelectorAll("button");
       btns.forEach(function (b) {
         var t = (b.textContent || "").trim();
+        if (t === "Tudo") b.setAttribute("data-active", "1");
+        if (t === "Limpar Tudo") b.setAttribute("data-clear", "1");
         b.addEventListener("click", function () {
           var hoje = new Date().toISOString().slice(0, 10);
           window.biSt = window.biSt || {};
@@ -658,10 +702,12 @@
             btns.forEach(function (other) {
               var ot = (other.textContent || "").trim();
               if (ot === "Limpar Tudo") return;
+              other.removeAttribute("data-active");
               other.style.background = "#ffffff";
               other.style.color = "#334155";
               other.style.borderColor = "#cbd5e1";
             });
+            b.setAttribute("data-active", "1");
             b.style.background = "#0284c7";
             b.style.color = "#ffffff";
             b.style.borderColor = "#0284c7";
@@ -698,17 +744,39 @@
         });
       });
     }
+    return true;
   }
 
   window.biBoot = function () {
+    if (!bindUi()) return false;
     window.biReady = true;
-    bindUi();
-    if (window.biRaw && window.biRaw.length) window.biRun();
+    if (window.biRaw && window.biRaw.length) {
+      window.biRun();
+    } else if (!window.biLock && !window.biAllLoaded) {
+      window.biLoadData();
+    }
+    return true;
   };
 
+  function watchAndBoot() {
+    if (window.biBoot()) return;
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      if (window.biBoot() || tries > 60) clearInterval(timer);
+    }, 250);
+
+    if (typeof MutationObserver !== "undefined" && document.body) {
+      var obs = new MutationObserver(function () {
+        if (window.biBoot()) obs.disconnect();
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", window.biBoot);
+    document.addEventListener("DOMContentLoaded", watchAndBoot);
   } else {
-    window.biBoot();
+    watchAndBoot();
   }
 })();
