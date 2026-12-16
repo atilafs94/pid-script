@@ -80,6 +80,7 @@
 
   window.biSt = window.biSt || { page: 1 };
   window.biRaw = window.biRaw || [];
+  window.biAllLoaded = window.biAllLoaded || false;
 
   function normDate(v) {
     if (!v) return "";
@@ -105,6 +106,44 @@
     return PID_META[key] || { mun: "Não informado", nome: pidCode || "Sem PID", km: 0 };
   }
 
+  function extractArray(d) {
+    if (Array.isArray(d)) return d;
+    if (d && Array.isArray(d.registros)) return d.registros;
+    if (d && Array.isArray(d.value)) return d.value;
+    return [];
+  }
+
+  function mapRecord(item) {
+    var pid = item.PID || item.Title || "";
+    var meta = getMeta(pid);
+    var dt = normDate(item.DataAtendimento || item.Data_x0020_Atendimento || "");
+    var kmRound = (meta.km || 0) * 2;
+    var co2Kg = kmRound * 0.12;
+    return {
+      pid: pid,
+      pidNome: meta.nome,
+      mun: meta.mun,
+      kmRound: kmRound,
+      co2Kg: co2Kg,
+      data: dt,
+      solicitante: item.Solicitante || "",
+      telefone: item.Telefone || "",
+      parceria: item.Parceria || "Não informada",
+      servico: item.TipoServico || item.Tipo_x0020_Servi_x00e7_o || "Não informado"
+    };
+  }
+
+  function fetchRange(url, dataInicio, dataFim) {
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dataInicio: dataInicio, dataFim: dataFim })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
   window.biLoadData = function () {
     if (window.biLock) return;
     var app = document.getElementById("pidBiApp");
@@ -113,45 +152,44 @@
     var url = (app.getAttribute("data-url") || "").trim();
     if (!url) return;
 
+    var curSt = window.biSt || {};
+    var hasRange = Boolean(curSt.ini || curSt.fim);
+
     window.biLock = true;
     st.textContent = "Carregando...";
     st.style.background = "#e0f2fe";
     st.style.color = "#0369a1";
     st.style.borderColor = "#7dd3fc";
 
-    fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}"
-    })
-      .then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
-      .then(function (d) {
+    var reqPromise;
+    if (hasRange) {
+      var reqIni = curSt.ini || "2024-01-01";
+      var reqFim = curSt.fim || "2026-12-31";
+      window.biAllLoaded = false;
+      reqPromise = fetchRange(url, reqIni, reqFim).then(function (d) {
+        return extractArray(d);
+      });
+    } else {
+      reqPromise = Promise.all([
+        fetchRange(url, "2024-01-01", "2024-12-31"),
+        fetchRange(url, "2025-01-01", "2025-12-31"),
+        fetchRange(url, "2026-01-01", "2026-12-31")
+      ]).then(function (results) {
+        window.biAllLoaded = true;
+        var merged = [];
+        for (var i = 0; i < results.length; i++) {
+          merged = merged.concat(extractArray(results[i]));
+        }
+        return merged;
+      });
+    }
+
+    reqPromise
+      .then(function (arr) {
         window.biLock = false;
-        var arr = Array.isArray(d) ? d : (d && Array.isArray(d.registros) ? d.registros : (d && Array.isArray(d.value) ? d.value : []));
-        window.biRaw = arr.map(function (item) {
-          var pid = item.PID || item.Title || "";
-          var meta = getMeta(pid);
-          var dt = normDate(item.DataAtendimento || item.Data_x0020_Atendimento || "");
-          var kmRound = (meta.km || 0) * 2;
-          var co2Kg = kmRound * 0.12;
-          return {
-            pid: pid,
-            pidNome: meta.nome,
-            mun: meta.mun,
-            kmRound: kmRound,
-            co2Kg: co2Kg,
-            data: dt,
-            solicitante: item.Solicitante || "",
-            telefone: item.Telefone || "",
-            parceria: item.Parceria || "Não informada",
-            servico: item.TipoServico || item.Tipo_x0020_Servi_x00e7_o || "Não informado"
-          };
-        });
+        window.biRaw = arr.map(mapRecord);
         window.biSt.page = 1;
-        st.textContent = "● " + window.biRaw.length + " registros";
+        st.textContent = "● " + window.biRaw.length.toLocaleString("pt-BR") + " registros";
         st.style.background = "#dcfce7";
         st.style.color = "#15803d";
         st.style.borderColor = "#86efac";
@@ -469,7 +507,7 @@
     }
 
     tbody.innerHTML = rows.join("");
-    if (countEl) countEl.textContent = "Exibindo " + (startIdx + 1) + "–" + endIdx + " de " + total + " registros";
+    if (countEl) countEl.textContent = "Exibindo " + (startIdx + 1) + "–" + endIdx + " de " + total.toLocaleString("pt-BR") + " registros";
     if (pageInfo) pageInfo.textContent = "Pág. " + page + "/" + totalPages;
     if (btnPrev) btnPrev.disabled = page <= 1;
     if (btnNext) btnNext.disabled = page >= totalPages;
@@ -605,7 +643,8 @@
       window.biSt.ini = this.value;
       window.biSt.dia = "";
       window.biSt.page = 1;
-      window.biRun();
+      if (window.biAllLoaded) window.biRun();
+      else window.biLoadData();
     });
 
     var inpFim = document.getElementById("biDataFim");
@@ -613,7 +652,8 @@
       window.biSt.fim = this.value;
       window.biSt.dia = "";
       window.biSt.page = 1;
-      window.biRun();
+      if (window.biAllLoaded) window.biRun();
+      else window.biLoadData();
     });
 
     var bar = document.getElementById("biFilterBar");
@@ -626,6 +666,20 @@
           window.biSt = window.biSt || {};
           window.biSt.dia = "";
           window.biSt.page = 1;
+
+          if (t !== "Limpar Tudo") {
+            btns.forEach(function (other) {
+              var ot = (other.textContent || "").trim();
+              if (ot === "Limpar Tudo") return;
+              other.style.background = "#ffffff";
+              other.style.color = "#334155";
+              other.style.borderColor = "#cbd5e1";
+            });
+            b.style.background = "#0284c7";
+            b.style.color = "#ffffff";
+            b.style.borderColor = "#0284c7";
+          }
+
           if (t === "Tudo") {
             window.biSt.ini = "";
             window.biSt.fim = "";
@@ -651,7 +705,9 @@
           }
           if (inpIni) inpIni.value = window.biSt.ini || "";
           if (inpFim) inpFim.value = window.biSt.fim || "";
-          window.biRun();
+
+          if (window.biAllLoaded) window.biRun();
+          else window.biLoadData();
         });
       });
     }
