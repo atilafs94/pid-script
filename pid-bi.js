@@ -1,0 +1,671 @@
+(function () {
+  var PAGE_SIZE = 100;
+  var PID_META = {
+    "pid.acara": { mun: "Acará", nome: "Acará (Quilombola) Guajará Miri", km: 140 },
+    "pid.maniva": { mun: "Afuá", nome: "Rio Maniva", km: 320 },
+    "pid.jupaty": { mun: "Afuá", nome: "Jupaty", km: 310 },
+    "pid.riobaiano": { mun: "Afuá", nome: "Rio Baiano", km: 330 },
+    "pid.serraria": { mun: "Afuá", nome: "Serraria Pequena", km: 300 },
+    "pid.rioguajara": { mun: "Afuá", nome: "Rio Guajará", km: 315 },
+    "pid.butirire": { mun: "Afuá", nome: "Rio Pagãos", km: 325 },
+    "pid.camburao": { mun: "Alenquer", nome: "Camburão", km: 180 },
+    "pid.curua": { mun: "Alenquer", nome: "Curuá", km: 160 },
+    "pid.vilacanaa": { mun: "Altamira", nome: "Vila Canaã", km: 190 },
+    "pid.kwatinema": { mun: "Altamira", nome: "Aldeia Indígena Kwatinema", km: 260 },
+    "pid.snascente": { mun: "Altamira", nome: "Sol Nascente", km: 150 },
+    "pid.castelosonhos": { mun: "Altamira", nome: "Castelo dos Sonhos", km: 980 },
+    "pid.mocambo": { mun: "Anajás", nome: "Vila Mocambo", km: 140 },
+    "pid.moria": { mun: "Anajás", nome: "Vila Moriá", km: 130 },
+    "pid.vencedora": { mun: "Anajás", nome: "Vila Vencedora", km: 150 },
+    "pid.vilasurubim": { mun: "Anapu", nome: "Vila Surubim", km: 140 },
+    "pid.bagre": { mun: "Bagre", nome: "Bagre (Porto Oeiras)", km: 120 },
+    "pid.breves": { mun: "Breves", nome: "Rio Tajapuru", km: 150 },
+    "pid.tracuateua": { mun: "Bragança", nome: "Tracuateua", km: 45 },
+    "pid.santacruz": { mun: "Cachoeira do Arari", nome: "Santa Cruz do Arari", km: 90 },
+    "pid.stamariabarreiras": { mun: "Conceição do Araguaia", nome: "Santa Maria das Barreiras", km: 190 },
+    "pid.saojoaodaponta": { mun: "Castanhal", nome: "São João da Ponta", km: 85 },
+    "pid.serrapelada": { mun: "Curionópolis", nome: "Serra Pelada", km: 75 },
+    "pid.terraalta": { mun: "Curuçá", nome: "Terra Alta", km: 65 },
+    "pid.vilabelavista": { mun: "Dom Eliseu", nome: "Vila Bela Vista", km: 70 },
+    "pid.carrazedo": { mun: "Gurupá", nome: "Vila Carrazedo", km: 110 },
+    "pid.itapua": { mun: "Gurupá", nome: "Comunidade Itatupã", km: 95 },
+    "pid.irituia": { mun: "Irituia", nome: "Irituia (Vila Patrimônio)", km: 55 },
+    "pid.aveiro": { mun: "Itaituba", nome: "Aveiro", km: 220 },
+    "pid.trairao": { mun: "Itaituba", nome: "Trairão", km: 260 },
+    "pid.cruzeirodosul": { mun: "Itupiranga", nome: "Cruzeiro do Sul (Vila)", km: 85 },
+    "pid.comsaosebastiao": { mun: "Itupiranga", nome: "São Sebastião", km: 95 },
+    "pid.bomjesus": { mun: "Marabá", nome: "Bom Jesus do Tocantins", km: 110 },
+    "pid.novaipixuna": { mun: "Marabá", nome: "Nova Ipixuna", km: 90 },
+    "pid.melgaco": { mun: "Melgaço", nome: "Melgaço", km: 80 },
+    "pid.tajapuru": { mun: "Melgaço", nome: "Tajapuru", km: 110 },
+    "pid.saojose": { mun: "Melgaço", nome: "Comunidade São José", km: 95 },
+    "pid.vilavaleria": { mun: "Muaná", nome: "Vila Valéria", km: 75 },
+    "pid.pistaciex": { mun: "Novo Repartimento", nome: "Vila Pista da Ciex", km: 110 },
+    "pid.vconquista": { mun: "Novo Repartimento", nome: "Vitória da Conquista", km: 130 },
+    "pid.belomonte": { mun: "Novo Repartimento", nome: "Belo Monte", km: 150 },
+    "pid.flexal": { mun: "Óbidos", nome: "Flexal", km: 120 },
+    "pid.cporteira": { mun: "Oriximiná", nome: "Cachoeira da Porteira", km: 240 },
+    "pid.boavista": { mun: "Oriximiná", nome: "Quilombo Boa Vista", km: 110 },
+    "pid.jauari": { mun: "Oriximiná", nome: "Comunidade Jauari", km: 135 },
+    "pid.serrinha": { mun: "Oriximiná", nome: "Comunidade Serrinha", km: 95 },
+    "pid.altorioguama": { mun: "Paragominas", nome: "Alto Rio Guamá", km: 140 },
+    "pid.arari": { mun: "Ponta de Pedras", nome: "Santana do Arari", km: 85 },
+    "pid.acutipereira": { mun: "Portel", nome: "Comunidade Acutipereira", km: 120 },
+    "pid.portel": { mun: "Portel", nome: "PID Flutuante Portel", km: 60 },
+    "pid.acangata": { mun: "Portel", nome: "Comunidade Acangatá", km: 110 },
+    "pid.bjesus": { mun: "Porto de Moz", nome: "Comunidade Bom Jesus", km: 105 },
+    "pid.primavera": { mun: "Porto de Moz", nome: "Comunidade Primavera", km: 125 },
+    "pid.pid.abelfigueiredo": { mun: "Rondon do Pará", nome: "Abel Figueiredo", km: 55 },
+    "pid.cumaru": { mun: "Redenção", nome: "Cumaru do Norte", km: 210 },
+    "pid.paudarco": { mun: "Redenção", nome: "Pau D'Arco", km: 140 },
+    "pid.bannach": { mun: "Rio Maria", nome: "Bannach", km: 70 },
+    "pid.divinopolis": { mun: "Rurópolis", nome: "Vila Divinópolis", km: 85 },
+    "pid.curuai": { mun: "Santarém", nome: "Vila Curuai", km: 130 },
+    "pid.belterra": { mun: "Santarém", nome: "Belterra", km: 50 },
+    "pid.mojuidoscampos": { mun: "Santarém", nome: "Mojuí dos Campos", km: 65 },
+    "pid.boaesperanca": { mun: "Santarém", nome: "Boa Esperança", km: 95 },
+    "pid.paraua": { mun: "Santarém", nome: "Comunidade Paraurá", km: 115 },
+    "pid.piria": { mun: "Santa Luzia do Pará", nome: "Cachoeira do Piriá", km: 85 },
+    "pid.saofelix": { mun: "São Félix do Xingu", nome: "São Félix do Xingu (Taboca)", km: 120 },
+    "pid.picarra": { mun: "São Geraldo do Araguaia", nome: "Piçarra", km: 75 },
+    "pid.brejogrande": { mun: "São João do Araguaia", nome: "Brejo Grande do Araguaia", km: 65 },
+    "pid.palestina": { mun: "São João do Araguaia", nome: "Palestina do Pará", km: 90 },
+    "pid.placas": { mun: "Uruará", nome: "Placas", km: 60 },
+    "pid.barreta": { mun: "Vigia", nome: "Bom Jardim Barreta", km: 45 },
+    "pid.portosalvo": { mun: "Vigia", nome: "Porto Salvo", km: 35 },
+    "pid.nazare": { mun: "Viseu", nome: "Vila Nazaré", km: 55 },
+    "pid.fbelo": { mun: "Viseu", nome: "Fernandes Belo", km: 40 },
+    "pid.aguaazul": { mun: "Xinguara", nome: "Água Azul do Norte", km: 65 }
+  };
+
+  window.biSt = window.biSt || { page: 1 };
+  window.biRaw = window.biRaw || [];
+
+  function normDate(v) {
+    if (!v) return "";
+    var s = String(v).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    var m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (m) return m[3] + "-" + m[2] + "-" + m[1];
+    var d = new Date(s);
+    if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+    return s.slice(0, 10);
+  }
+
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getMeta(pidCode) {
+    var key = String(pidCode || "").trim().toLowerCase();
+    return PID_META[key] || { mun: "Não informado", nome: pidCode || "Sem PID", km: 0 };
+  }
+
+  window.biLoadData = function () {
+    if (window.biLock) return;
+    var app = document.getElementById("pidBiApp");
+    var st = document.getElementById("biStatus");
+    if (!app || !st) return;
+    var url = (app.getAttribute("data-url") || "").trim();
+    if (!url) return;
+
+    window.biLock = true;
+    st.textContent = "Carregando...";
+    st.style.background = "#e0f2fe";
+    st.style.color = "#0369a1";
+    st.style.borderColor = "#7dd3fc";
+
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}"
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (d) {
+        window.biLock = false;
+        var arr = Array.isArray(d) ? d : (d && Array.isArray(d.registros) ? d.registros : (d && Array.isArray(d.value) ? d.value : []));
+        window.biRaw = arr.map(function (item) {
+          var pid = item.PID || item.Title || "";
+          var meta = getMeta(pid);
+          var dt = normDate(item.DataAtendimento || item.Data_x0020_Atendimento || "");
+          var kmRound = (meta.km || 0) * 2;
+          var co2Kg = kmRound * 0.12;
+          return {
+            pid: pid,
+            pidNome: meta.nome,
+            mun: meta.mun,
+            kmRound: kmRound,
+            co2Kg: co2Kg,
+            data: dt,
+            solicitante: item.Solicitante || "",
+            telefone: item.Telefone || "",
+            parceria: item.Parceria || "Não informada",
+            servico: item.TipoServico || item.Tipo_x0020_Servi_x00e7_o || "Não informado"
+          };
+        });
+        window.biSt.page = 1;
+        st.textContent = "● " + window.biRaw.length + " registros";
+        st.style.background = "#dcfce7";
+        st.style.color = "#15803d";
+        st.style.borderColor = "#86efac";
+        if (window.biRun) window.biRun();
+      })
+      .catch(function (e) {
+        window.biLock = false;
+        st.textContent = "Erro: " + e.message;
+        st.style.background = "#fee2e2";
+        st.style.color = "#b91c1c";
+        st.style.borderColor = "#fca5a5";
+      });
+  };
+
+  function getFiltered() {
+    var st = window.biSt || {};
+    var raw = window.biRaw || [];
+    var q = (st.q || "").trim().toLowerCase();
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      var r = raw[i];
+      if (st.pid && r.pid !== st.pid) continue;
+      if (st.dia && r.data !== st.dia) continue;
+      if (st.ini && (!r.data || r.data < st.ini)) continue;
+      if (st.fim && (!r.data || r.data > st.fim)) continue;
+      if (st.parceria && r.parceria !== st.parceria) continue;
+      if (st.servico && r.servico !== st.servico) continue;
+      if (st.mun && r.mun !== st.mun) continue;
+      if (q) {
+        var hay = (r.solicitante + " " + r.pid + " " + r.pidNome + " " + r.mun + " " + r.servico + " " + r.parceria).toLowerCase();
+        if (hay.indexOf(q) === -1) continue;
+      }
+      out.push(r);
+    }
+    return out;
+  }
+
+  function renderBars(containerId, mapObj, stateKey, unitSuffix) {
+    var el = document.getElementById(containerId);
+    if (!el) return;
+    var keys = Object.keys(mapObj);
+    if (!keys.length) {
+      el.innerHTML = "Sem dados para o filtro atual.";
+      return;
+    }
+    keys.sort(function (a, b) { return mapObj[b] - mapObj[a]; });
+    var maxVal = mapObj[keys[0]] || 1;
+    var activeVal = (window.biSt && window.biSt[stateKey]) || "";
+    el.innerHTML = "";
+
+    for (var i = 0; i < keys.length; i++) {
+      (function (k, val) {
+        var pct = Math.max(2, Math.round((val / maxVal) * 100));
+        var isSel = activeVal === k;
+
+        var row = document.createElement("div");
+        row.style.cssText = "cursor:pointer;margin-bottom:8px;padding:4px 6px;border-radius:6px;" + (isSel ? "background:#e0f2fe;" : "");
+        row.addEventListener("click", function () {
+          window.biSt = window.biSt || {};
+          window.biSt[stateKey] = window.biSt[stateKey] === k ? "" : k;
+          window.biSt.page = 1;
+          if (window.biRun) window.biRun();
+        });
+
+        var top = document.createElement("div");
+        top.style.cssText = "display:flex;justify-content:space-between;font-size:11px;font-weight:600;margin-bottom:3px;";
+        var lbl = document.createElement("span");
+        lbl.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:75%;";
+        lbl.textContent = k;
+        var num = document.createElement("span");
+        num.textContent = typeof val === "number" && unitSuffix ? val.toFixed(1).replace(".", ",") + unitSuffix : val;
+        top.appendChild(lbl);
+        top.appendChild(num);
+
+        var track = document.createElement("div");
+        track.style.cssText = "height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;";
+        var fill = document.createElement("div");
+        fill.style.cssText = "height:100%;width:" + pct + "%;background:" + (isSel ? "#0369a1" : "#0284c7") + ";border-radius:999px;";
+        track.appendChild(fill);
+
+        row.appendChild(top);
+        row.appendChild(track);
+        el.appendChild(row);
+      })(keys[i], mapObj[keys[i]]);
+    }
+  }
+
+  function renderCombo(filtered) {
+    var canvas = document.getElementById("biComboCanvas");
+    if (!canvas) return;
+    var ctx = canvas.getContext("2d");
+    var w = canvas.width;
+    var h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    var byDay = {};
+    for (var i = 0; i < filtered.length; i++) {
+      var d = filtered[i].data || "Sem data";
+      byDay[d] = (byDay[d] || 0) + 1;
+    }
+    var days = Object.keys(byDay).sort();
+    if (!days.length) {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "12px sans-serif";
+      ctx.fillText("Sem registros no período selecionado.", 20, 40);
+      canvas.onclick = null;
+      return;
+    }
+
+    var maxV = 1;
+    for (var j = 0; j < days.length; j++) {
+      if (byDay[days[j]] > maxV) maxV = byDay[days[j]];
+    }
+
+    var padL = 42, padR = 20, padT = 18, padB = 34;
+    var plotW = w - padL - padR;
+    var plotH = h - padT - padB;
+    var slotW = plotW / days.length;
+    var barW = Math.max(3, Math.min(26, slotW * 0.65));
+    var rects = [];
+
+    for (var k = 0; k < days.length; k++) {
+      var day = days[k];
+      var cnt = byDay[day];
+      var bh = Math.max(2, (cnt / maxV) * plotH);
+      var bx = padL + k * slotW + (slotW - barW) / 2;
+      var by = padT + plotH - bh;
+      var isSelected = window.biSt && window.biSt.dia === day;
+      ctx.fillStyle = isSelected ? "#0369a1" : "#38bdf8";
+      ctx.fillRect(bx, by, barW, bh);
+      rects.push({ x: padL + k * slotW, w: slotW, day: day });
+
+      if (days.length <= 35 || k % Math.ceil(days.length / 18) === 0) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(day.slice(5), padL + k * slotW + slotW / 2, h - 12);
+      }
+    }
+
+    ctx.beginPath();
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2;
+    for (var m = 0; m < days.length; m++) {
+      var px = padL + m * slotW + slotW / 2;
+      var py = padT + plotH - (byDay[days[m]] / maxV) * plotH;
+      if (m === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    canvas.onclick = function (ev) {
+      var rect = canvas.getBoundingClientRect();
+      var scaleX = canvas.width / (rect.width || 1);
+      var cx = (ev.clientX - rect.left) * scaleX;
+      for (var r = 0; r < rects.length; r++) {
+        if (cx >= rects[r].x && cx <= rects[r].x + rects[r].w) {
+          var chosen = rects[r].day;
+          window.biSt = window.biSt || {};
+          window.biSt.dia = window.biSt.dia === chosen ? "" : chosen;
+          window.biSt.page = 1;
+          if (window.biRun) window.biRun();
+          break;
+        }
+      }
+    };
+  }
+
+  function renderDonut(byParceria) {
+    var canvas = document.getElementById("biDonutCanvas");
+    var legend = document.getElementById("biDonutLegend");
+    if (!canvas || !legend) return;
+    var ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    var keys = Object.keys(byParceria).sort(function (a, b) { return byParceria[b] - byParceria[a]; });
+    var total = 0;
+    for (var i = 0; i < keys.length; i++) total += byParceria[keys[i]];
+
+    if (!total) {
+      legend.textContent = "Sem dados.";
+      return;
+    }
+
+    var palette = ["#0284c7", "#059669", "#f59e0b", "#8b5cf6", "#ec4899", "#64748b"];
+    var cx = canvas.width / 2;
+    var cy = canvas.height / 2;
+    var rOuter = Math.min(cx, cy) - 8;
+    var rInner = rOuter * 0.58;
+    var startAngle = -Math.PI / 2;
+    legend.innerHTML = "";
+
+    for (var j = 0; j < keys.length; j++) {
+      (function (k, val, color) {
+        var slice = (val / total) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, rOuter, startAngle, startAngle + slice);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        startAngle += slice;
+
+        var pct = ((val / total) * 100).toFixed(1).replace(".", ",");
+        var isSel = window.biSt && window.biSt.parceria === k;
+
+        var item = document.createElement("div");
+        item.style.cssText = "cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:3px 6px;border-radius:6px;" + (isSel ? "background:#e0f2fe;" : "");
+        item.addEventListener("click", function () {
+          window.biSt = window.biSt || {};
+          window.biSt.parceria = window.biSt.parceria === k ? "" : k;
+          window.biSt.page = 1;
+          if (window.biRun) window.biRun();
+        });
+
+        var left = document.createElement("span");
+        left.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
+        var dot = document.createElement("span");
+        dot.style.cssText = "width:9px;height:9px;border-radius:50%;background:" + color + ";display:inline-block;";
+        left.appendChild(dot);
+        left.appendChild(document.createTextNode(k));
+
+        var right = document.createElement("strong");
+        right.style.marginLeft = "8px";
+        right.textContent = val + " (" + pct + "%)";
+
+        item.appendChild(left);
+        item.appendChild(right);
+        legend.appendChild(item);
+      })(keys[j], byParceria[keys[j]], palette[j % palette.length]);
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
+    var app = document.getElementById("pidBiApp");
+    ctx.fillStyle = app && app.getAttribute("data-dark") === "1" ? "#0f172a" : "#ffffff";
+    ctx.fill();
+  }
+
+  function renderChips() {
+    var st = window.biSt || {};
+    var wrap = document.getElementById("biChipsWrap");
+    var list = document.getElementById("biChipsList");
+    if (!wrap || !list) return;
+    var chips = [];
+    if (st.pid) chips.push({ label: "PID: " + st.pid, key: "pid" });
+    if (st.dia) chips.push({ label: "Dia: " + st.dia, key: "dia" });
+    if (st.ini) chips.push({ label: "De: " + st.ini, key: "ini" });
+    if (st.fim) chips.push({ label: "Até: " + st.fim, key: "fim" });
+    if (st.parceria) chips.push({ label: "Parceria: " + st.parceria, key: "parceria" });
+    if (st.servico) chips.push({ label: "Serviço: " + st.servico, key: "servico" });
+    if (st.mun) chips.push({ label: "Município: " + st.mun, key: "mun" });
+    if (st.q) chips.push({ label: "Busca: " + st.q, key: "q" });
+
+    if (!chips.length) {
+      wrap.style.display = "none";
+      list.innerHTML = "";
+      return;
+    }
+    wrap.style.display = "flex";
+    list.innerHTML = "";
+    chips.forEach(function (c) {
+      var chip = document.createElement("span");
+      chip.style.cssText = "cursor:pointer;background:#dbeafe;color:#1e40af;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;";
+      chip.textContent = c.label + " ×";
+      chip.addEventListener("click", function () {
+        window.biSt[c.key] = "";
+        window.biSt.page = 1;
+        if (window.biRun) window.biRun();
+      });
+      list.appendChild(chip);
+    });
+  }
+
+  function renderTable(filtered) {
+    var tbody = document.getElementById("biTableBody");
+    var countEl = document.getElementById("biTableCount");
+    var pageInfo = document.getElementById("biPageInfo");
+    var btnPrev = document.getElementById("biBtnPrevPage");
+    var btnNext = document.getElementById("biBtnNextPage");
+    if (!tbody) return;
+
+    var total = filtered.length;
+    var totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    var page = Math.min(Math.max(1, (window.biSt && window.biSt.page) || 1), totalPages);
+    window.biSt.page = page;
+
+    if (!total) {
+      tbody.innerHTML = '<tr><td colspan="8" style="padding:18px;text-align:center;color:#64748b;">Nenhum registro encontrado para os filtros aplicados.</td></tr>';
+      if (countEl) countEl.textContent = "Exibindo 0 registros";
+      if (pageInfo) pageInfo.textContent = "Pág. 1/1";
+      if (btnPrev) btnPrev.disabled = true;
+      if (btnNext) btnNext.disabled = true;
+      return;
+    }
+
+    var startIdx = (page - 1) * PAGE_SIZE;
+    var endIdx = Math.min(total, startIdx + PAGE_SIZE);
+    var rows = [];
+
+    for (var i = startIdx; i < endIdx; i++) {
+      var r = filtered[i];
+      rows.push(
+        '<tr style="border-bottom:1px solid #e2e8f0;">' +
+          '<td style="padding:8px 12px;white-space:nowrap;">' + esc(r.data) + "</td>" +
+          '<td style="padding:8px 12px;">' + esc(r.mun) + "</td>" +
+          '<td style="padding:8px 12px;">' + esc(r.pidNome) + "</td>" +
+          '<td style="padding:8px 12px;">' + esc(r.solicitante) + "</td>" +
+          '<td style="padding:8px 12px;white-space:nowrap;">' + esc(r.telefone) + "</td>" +
+          '<td style="padding:8px 12px;">' + esc(r.parceria) + "</td>" +
+          '<td style="padding:8px 12px;">' + esc(r.servico) + "</td>" +
+          '<td style="padding:8px 12px;white-space:nowrap;">' + r.co2Kg.toFixed(2).replace(".", ",") + " kg</td>" +
+        "</tr>"
+      );
+    }
+
+    tbody.innerHTML = rows.join("");
+    if (countEl) countEl.textContent = "Exibindo " + (startIdx + 1) + "–" + endIdx + " de " + total + " registros";
+    if (pageInfo) pageInfo.textContent = "Pág. " + page + "/" + totalPages;
+    if (btnPrev) btnPrev.disabled = page <= 1;
+    if (btnNext) btnNext.disabled = page >= totalPages;
+  }
+
+  window.biChangePage = function (delta) {
+    window.biSt = window.biSt || { page: 1 };
+    window.biSt.page = (window.biSt.page || 1) + delta;
+    if (window.biRun) window.biRun();
+  };
+
+  window.biToggleTheme = function () {
+    var app = document.getElementById("pidBiApp");
+    var shell = document.getElementById("biShell");
+    if (!app || !shell) return;
+    var isDark = app.getAttribute("data-dark") === "1";
+    if (isDark) {
+      app.setAttribute("data-dark", "0");
+      app.style.background = "#f1f5f9";
+      app.style.color = "#0f172a";
+      shell.style.background = "#ffffff";
+      shell.style.borderColor = "#e2e8f0";
+    } else {
+      app.setAttribute("data-dark", "1");
+      app.style.background = "#020617";
+      app.style.color = "#f8fafc";
+      shell.style.background = "#0f172a";
+      shell.style.borderColor = "#1e293b";
+    }
+    if (window.biRun) window.biRun();
+  };
+
+  window.biExportPdf = function () {
+    window.print();
+  };
+
+  window.biRun = function () {
+    renderChips();
+    var all = window.biRaw || [];
+    var filtered = getFiltered();
+
+    var totalCo2 = 0, totalKm = 0;
+    var pidSet = {}, byParceria = {}, byServico = {}, byMun = {}, byCo2Mun = {}, byPid = {};
+
+    for (var i = 0; i < filtered.length; i++) {
+      var r = filtered[i];
+      totalCo2 += r.co2Kg;
+      totalKm += r.kmRound;
+      if (r.pid) {
+        pidSet[r.pid] = true;
+        byPid[r.pid] = (byPid[r.pid] || 0) + 1;
+      }
+      byParceria[r.parceria] = (byParceria[r.parceria] || 0) + 1;
+      byServico[r.servico] = (byServico[r.servico] || 0) + 1;
+      byMun[r.mun] = (byMun[r.mun] || 0) + 1;
+      byCo2Mun[r.mun] = (byCo2Mun[r.mun] || 0) + r.co2Kg;
+    }
+
+    var topParceria = "—", topParceriaVal = 0;
+    Object.keys(byParceria).forEach(function (k) {
+      if (byParceria[k] > topParceriaVal) { topParceriaVal = byParceria[k]; topParceria = k; }
+    });
+
+    var topPid = "—", topPidVal = 0;
+    Object.keys(byPid).forEach(function (k) {
+      if (byPid[k] > topPidVal) { topPidVal = byPid[k]; topPid = getMeta(k).nome + " (" + k + ")"; }
+    });
+
+    var elTotal = document.getElementById("biKpiTotal");
+    var elTotalSub = document.getElementById("biKpiTotalSub");
+    var elCo2 = document.getElementById("biKpiCo2");
+    var elKm = document.getElementById("biKpiKmSub");
+    var elPids = document.getElementById("biKpiPids");
+    var elParc = document.getElementById("biKpiParceria");
+    var elParcSub = document.getElementById("biKpiParceriaSub");
+    var elTopPid = document.getElementById("biKpiTopPid");
+    var elTopPidSub = document.getElementById("biKpiTopPidSub");
+
+    if (elTotal) elTotal.textContent = filtered.length.toLocaleString("pt-BR");
+    if (elTotalSub) elTotalSub.textContent = "de " + all.length.toLocaleString("pt-BR") + " no geral";
+    if (elCo2) elCo2.textContent = totalCo2.toFixed(1).replace(".", ",") + " kg";
+    if (elKm) elKm.textContent = Math.round(totalKm).toLocaleString("pt-BR") + " km poupados";
+    if (elPids) elPids.textContent = Object.keys(pidSet).length;
+    if (elParc) elParc.textContent = topParceria;
+    if (elParcSub) elParcSub.textContent = topParceriaVal.toLocaleString("pt-BR") + " atendimentos";
+    if (elTopPid) elTopPid.textContent = topPid;
+    if (elTopPidSub) elTopPidSub.textContent = topPidVal.toLocaleString("pt-BR") + " atendimentos";
+
+    renderCombo(filtered);
+    renderDonut(byParceria);
+    renderBars("biBoxServico", byServico, "servico", "");
+    renderBars("biBoxMunicipio", byMun, "mun", "");
+    renderBars("biBoxCo2", byCo2Mun, "mun", " kg");
+    renderBars("biBoxPid", byPid, "pid", "");
+    renderTable(filtered);
+  };
+
+  function bindUi() {
+    if (window.biBound) return;
+    window.biBound = true;
+
+    var btnStatus = document.getElementById("biStatus");
+    if (btnStatus) btnStatus.addEventListener("click", window.biLoadData);
+
+    var btnTheme = document.getElementById("biBtnTheme");
+    if (btnTheme) btnTheme.addEventListener("click", window.biToggleTheme);
+
+    var btnPdf = document.getElementById("biBtnPdf");
+    if (btnPdf) btnPdf.addEventListener("click", window.biExportPdf);
+
+    var btnPrev = document.getElementById("biBtnPrevPage");
+    if (btnPrev) btnPrev.addEventListener("click", function () { window.biChangePage(-1); });
+
+    var btnNext = document.getElementById("biBtnNextPage");
+    if (btnNext) btnNext.addEventListener("click", function () { window.biChangePage(1); });
+
+    var selPid = document.getElementById("biSelectPid");
+    if (selPid) selPid.addEventListener("change", function () {
+      window.biSt.pid = this.value;
+      window.biSt.page = 1;
+      window.biRun();
+    });
+
+    var inpBusca = document.getElementById("biBusca");
+    if (inpBusca) inpBusca.addEventListener("input", function () {
+      window.biSt.q = this.value;
+      window.biSt.page = 1;
+      window.biRun();
+    });
+
+    var inpIni = document.getElementById("biDataIni");
+    if (inpIni) inpIni.addEventListener("change", function () {
+      window.biSt.ini = this.value;
+      window.biSt.dia = "";
+      window.biSt.page = 1;
+      window.biRun();
+    });
+
+    var inpFim = document.getElementById("biDataFim");
+    if (inpFim) inpFim.addEventListener("change", function () {
+      window.biSt.fim = this.value;
+      window.biSt.dia = "";
+      window.biSt.page = 1;
+      window.biRun();
+    });
+
+    var bar = document.getElementById("biFilterBar");
+    if (bar) {
+      var btns = bar.querySelectorAll("button");
+      btns.forEach(function (b) {
+        var t = (b.textContent || "").trim();
+        b.addEventListener("click", function () {
+          var hoje = new Date().toISOString().slice(0, 10);
+          window.biSt = window.biSt || {};
+          window.biSt.dia = "";
+          window.biSt.page = 1;
+          if (t === "Tudo") {
+            window.biSt.ini = "";
+            window.biSt.fim = "";
+          } else if (t === "Hoje") {
+            window.biSt.ini = hoje;
+            window.biSt.fim = hoje;
+          } else if (t === "Últimos 7 dias") {
+            window.biSt.ini = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+            window.biSt.fim = hoje;
+          } else if (t === "Este Mês") {
+            window.biSt.ini = hoje.slice(0, 8) + "01";
+            window.biSt.fim = hoje;
+          } else if (t === "2026") {
+            window.biSt.ini = "2026-01-01";
+            window.biSt.fim = "2026-12-31";
+          } else if (t === "2025") {
+            window.biSt.ini = "2025-01-01";
+            window.biSt.fim = "2025-12-31";
+          } else if (t === "Limpar Tudo") {
+            window.biSt = { page: 1 };
+            if (selPid) selPid.value = "";
+            if (inpBusca) inpBusca.value = "";
+          }
+          if (inpIni) inpIni.value = window.biSt.ini || "";
+          if (inpFim) inpFim.value = window.biSt.fim || "";
+          window.biRun();
+        });
+      });
+    }
+  }
+
+  window.biBoot = function () {
+    window.biReady = true;
+    bindUi();
+    if (window.biRaw && window.biRaw.length) window.biRun();
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", window.biBoot);
+  } else {
+    window.biBoot();
+  }
+})();
