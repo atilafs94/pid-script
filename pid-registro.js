@@ -1,341 +1,355 @@
 (function () {
-  var SERVICOS_POR_PARCERIA = {
-    "TRIBUNAL DE JUSTIÇA - PA": [
-      "Acompanhamento processual (PJe / SEEU)",
-      "Consulta processual / certidão",
-      "Atendimento virtual / balcão",
-      "Intimação / citação / audiência",
-      "Atermação / juizado especial",
-      "Esclarecimento de dúvidas",
-      "Outros serviços TJPA"
-    ],
-    "TRIBUNAL REGIONAL DO TRABALHO 8º": [
-      "Consulta / acompanhamento processual",
-      "Reclamação / atermação trabalhista",
-      "Esclarecimento de dúvidas",
-      "Outros serviços TRT8"
-    ],
-    "MINISTÉRIO PÚBLICO - PA": [
-      "Atendimento / representação ao MPPA",
-      "Consulta / andamento de procedimento",
-      "Esclarecimento de dúvidas",
-      "Outros serviços MPPA"
-    ],
-    "RECEITA FEDERAL": [
-      "CPF (inscrição, alteração, regularização)",
-      "Gov.br (nível prata/ouro, recuperação)",
-      "Declaração / situação fiscal",
-      "Outros serviços Receita Federal"
-    ],
-    "TRIBUNAL REGIONAL ELEITORAL - PA": [
-      "Título de eleitor / biometria / situação",
-      "Transferência / regularização eleitoral",
-      "Certidão eleitoral",
-      "Outros serviços TRE-PA"
-    ],
-    "CARTÓRIO": [
-      "Certidão / registro civil",
-      "Autenticação / reconhecimento / procuração",
-      "Esclarecimento de dúvidas",
-      "Outros serviços de Cartório"
-    ],
-    "OUTROS": [
-      "Orientação / encaminhamento",
-      "Acesso a serviços digitais / cidadania",
-      "Outros serviços"
-    ]
+  var pids = [
+    ["pid.acara", "Acará — Acará (Quilombola)guajará miri"],
+    ["pid.maniva", "Afuá — Rio Maniva"],
+    ["pid.jupaty", "Afuá — Jupaty"],
+    ["pid.riobaiano", "Afuá — Rio Baiano"],
+    ["pid.serraria", "Afuá — Serraria Pequena"],
+    ["pid.rioguajara", "Afuá — Rio Guajará"],
+    ["pid.butirire", "Afuá — Rio pagãos"],
+    ["pid.camburao", "Alenquer — Camburão"],
+    ["pid.curua", "Alenquer — Curuá"],
+    ["pid.vilacanaa", "Altamira — vila canaã"],
+    ["pid.kwatinema", "Altamira — Aldeia indigena Kwatinema"],
+    ["pid.snascente", "Altamira — sol nascente"],
+    ["pid.castelosonhos", "Altamira — Castelo dos Sonhos"],
+    ["pid.mocambo", "Anajás — Vila Mocambo"],
+    ["pid.moria", "Anajás — Vila Moriá"],
+    ["pid.vencedora", "Anajás — Vila Vencedora"],
+    ["pid.vilasurubim", "Anapu — Vila Surubim"],
+    ["pid.bagre", "Bagre — Bagre(porto oeiras)"],
+    ["pid.breves", "Breves — Rio Tajapuru"],
+    ["pid.tracuateua", "Bragança — Tracuateua"],
+    ["pid.santacruz", "Cachoeira do Arari — Santa Cruz do Arari"],
+    ["pid.stamariabarreiras", "Conceição do Araguaia — Santa Maria das Barreiras"],
+    ["pid.saojoaodaponta", "Castanhal — São João da Ponta"],
+    ["pid.serrapelada", "Curionópolis — Serra Pelada"],
+    ["pid.terraalta", "Curuçá — Terra Alta"],
+    ["pid.vilabelavista", "Dom Eliseu — Vila Bela Vista"],
+    ["pid.carrazedo", "Gurupá — Vila carrazedo"],
+    ["pid.itapua", "Gurupá — Comunidade Itatupã"],
+    ["pid.irituia", "Irituia — Irituia (Vila Patrimônio)"],
+    ["pid.aveiro", "Itaituba — Aveiro"],
+    ["pid.trairao", "Itaituba — Trairão"],
+    ["pid.cruzeirodosul", "Itupiranga — Cruzeiro do Sul (Vila)"],
+    ["pid.comsaosebastiao", "Itupiranga — São Sebastião"],
+    ["pid.bomjesus", "Marabá — Bom Jesus do Tocantins"],
+    ["pid.novaipixuna", "Marabá — Nova Ipixuna"],
+    ["pid.melgaco", "Melgaço — Melgaço"],
+    ["pid.tajapuru", "Melgaço — Tajapuru"],
+    ["pid.saojose", "Melgaço — Comunidade São José"],
+    ["pid.vilavaleria", "Muaná — Vila Valéria"],
+    ["pid.pistaciex", "Novo Repartimento — Vila Pista da Ciex"],
+    ["pid.vconquista", "Novo Repartimento — Vitória da Conquista"],
+    ["pid.belomonte", "Novo Repartimento — Belo Monte"],
+    ["pid.flexal", "Óbidos — Flexal"],
+    ["pid.cporteira", "Oriximiná — Cachoeira da Porteira"],
+    ["pid.boavista", "Oriximiná — Quilombo Boa Vista"],
+    ["pid.jauari", "Oriximiná — Comunidade Jauari"],
+    ["pid.serrinha", "Oriximiná — Comunidade Serrinha"],
+    ["pid.altorioguama", "Paragominas — Alto Rio Guamá"],
+    ["pid.arari", "Ponta de Pedras — Santana do Arari"],
+    ["pid.acutipereira", "Portel — Comunidade Acutipereira"],
+    ["pid.portel", "Portel — PID Flutuante Portel"],
+    ["pid.acangata", "Portel — Comunidade Acangatá"],
+    ["pid.bjesus", "Porto de Moz — Comunidade Bom Jesus"],
+    ["pid.primavera", "Porto de Moz — Comunidade Primavera"],
+    ["pid.pid.abelfigueiredo", "Rondon do Pará — Abel Fiueiredo"],
+    ["pid.cumaru", "Redenção — Cumaru do Norte"],
+    ["pid.paudarco", "Redenção — Pau D'Arco"],
+    ["pid.bannach", "Rio Maria — Bannach"],
+    ["pid.divinopolis", "Rurópolis — vila divinópolis"],
+    ["pid.curuai", "Santarém — Vila Curuai"],
+    ["pid.belterra", "Santarém — Belterra"],
+    ["pid.mojuidoscampos", "Santarém — Mojuí dos Campos"],
+    ["pid.boaesperanca", "Santarém — Boa Esperança"],
+    ["pid.paraua", "Santarém — Comunidade Paraurá"],
+    ["pid.piria", "Santa Luzia do Pará — Cachoeira do piriá"],
+    ["pid.saofelix", "São Félix do Xingu — São Félix do Xingu (Taboca)"],
+    ["pid.picarra", "São Geraldo do Araguaia — Piçarra"],
+    ["pid.brejogrande", "São João do Araguaia — Brejo Grande do Araguaia"],
+    ["pid.palestina", "São João do Araguaia — Palestina do Pará"],
+    ["pid.placas", "Uruará — Placas"],
+    ["pid.barreta", "Vigia — Bom Jardim Barreta"],
+    ["pid.portosalvo", "Vigia — Porto Salvo"],
+    ["pid.nazare", "Viseu — Vila Nazaré"],
+    ["pid.fbelo", "Viseu — Fernandes Belo"],
+    ["pid.aguaazul", "Xinguara — Água Azul do Norte"]
+  ];
+
+  var padraoServicos = [
+    "CONSULTA DE PROCESSOS",
+    "AUDIENCIAS",
+    "ASSINATURA EM JUIZO",
+    "AUDIENCIAS PARA RÉUS PRESOS",
+    "CEJUSC",
+    "CONSULTA BALCÃO VIRTUAL",
+    "ESCLARECIMENTO DE DUVIDAS",
+    "SITUAÇÃO DE VIOLENCIA DOMÉSTICA FAMILIAR CONTRA MULHER"
+  ];
+
+  var mapaServicos = {
+    "TRIBUNAL DE JUSTIÇA - PA": padraoServicos,
+    "TRIBUNAL REGIONAL DO TRABALHO 8º": padraoServicos,
+    "MINISTÉRIO PÚBLICO - PA": padraoServicos,
+    "RECEITA FEDERAL": ["SERVIÇOS DA RECEITA"],
+    "TRIBUNAL REGIONAL ELEITORAL - PA": padraoServicos,
+    "CARTÓRIO": ["SERVIÇOS DE CARTÓRIO"],
+    "OUTROS": ["OUTROS SERVIÇOS"]
   };
 
-  function getTodayISO() {
-    var now = new Date();
-    var off = now.getTimezoneOffset() * 60000;
-    return new Date(now.getTime() - off).toISOString().slice(0, 10);
-  }
-
-  function resolveOperator() {
-    var keys = [
-      "pidOperador",
-      "operadorPid",
-      "operador_pid",
-      "pid_operador",
-      "usuarioPid",
-      "usuario_pid",
-      "usuarioLogado",
-      "operador",
-      "usuario",
-      "pid"
-    ];
-
-    try {
-      var params = new URLSearchParams(window.location.search || "");
-      for (var p = 0; p < keys.length; p++) {
-        var qVal = params.get(keys[p]);
-        if (qVal && String(qVal).trim()) return String(qVal).trim();
-      }
-    } catch (e0) {}
-
-    var storages = [window.sessionStorage, window.localStorage];
-    for (var s = 0; s < storages.length; s++) {
-      var st = storages[s];
-      if (!st) continue;
-      for (var k = 0; k < keys.length; k++) {
-        try {
-          var raw = st.getItem(keys[k]);
-          if (!raw) continue;
-          var trimmed = String(raw).trim();
-          if (trimmed.charAt(0) === "{") {
-            var obj = JSON.parse(trimmed);
-            var candidate = obj.nome || obj.operador || obj.usuario || obj.login || obj.pid || "";
-            if (candidate && String(candidate).trim()) return String(candidate).trim();
-          } else if (trimmed) {
-            return trimmed;
-          }
-        } catch (e1) {}
-      }
-    }
-
-    return "";
-  }
-
-  function clearOperatorSession() {
-    var keys = [
-      "pidOperador",
-      "operadorPid",
-      "operador_pid",
-      "pid_operador",
-      "usuarioPid",
-      "usuario_pid",
-      "usuarioLogado",
-      "operador",
-      "usuario"
-    ];
-    [window.sessionStorage, window.localStorage].forEach(function (st) {
-      if (!st) return;
-      keys.forEach(function (k) {
-        try { st.removeItem(k); } catch (e) {}
-      });
-    });
-  }
-
-  function maskPhone(val) {
-    var digits = String(val || "").replace(/\D/g, "").slice(0, 11);
-    if (!digits.length) return "";
-    if (digits.length <= 2) return "(" + digits;
-    if (digits.length <= 6) return "(" + digits.slice(0, 2) + ") " + digits.slice(2);
-    if (digits.length <= 10) {
-      return "(" + digits.slice(0, 2) + ") " + digits.slice(2, 6) + "-" + digits.slice(6);
-    }
-    return "(" + digits.slice(0, 2) + ") " + digits.slice(2, 7) + "-" + digits.slice(7);
-  }
-
-  function setStatus(text, type) {
-    var tag = document.getElementById("pidStatusTag");
-    if (!tag) return;
-    tag.textContent = text;
-    if (type === "loading") {
-      tag.style.background = "#e0f2fe";
-      tag.style.color = "#0369a1";
-      tag.style.borderColor = "#7dd3fc";
-    } else if (type === "success") {
-      tag.style.background = "#dcfce7";
-      tag.style.color = "#15803d";
-      tag.style.borderColor = "#86efac";
-    } else if (type === "error") {
-      tag.style.background = "#fee2e2";
-      tag.style.color = "#b91c1c";
-      tag.style.borderColor = "#fca5a5";
-    } else {
-      tag.style.background = "#f8fafc";
-      tag.style.color = "#475569";
-      tag.style.borderColor = "#cbd5e1";
-    }
-  }
-
-  function populateServicos(parceriaValue) {
-    var selServico = document.getElementById("pidTipoServico");
-    if (!selServico) return;
-
-    selServico.innerHTML = "";
-    var list = SERVICOS_POR_PARCERIA[parceriaValue];
-    if (!list || !list.length) {
-      var optEmpty = document.createElement("option");
-      optEmpty.value = "";
-      optEmpty.textContent = "Escolha a parceria antes";
-      selServico.appendChild(optEmpty);
-      return;
-    }
-
-    var optDefault = document.createElement("option");
-    optDefault.value = "";
-    optDefault.textContent = "Selecione o tipo de serviço...";
-    selServico.appendChild(optDefault);
-
-    for (var i = 0; i < list.length; i++) {
-      var opt = document.createElement("option");
-      opt.value = list[i];
-      opt.textContent = list[i];
-      selServico.appendChild(opt);
-    }
-  }
-
-  function handleSubmit() {
+  function initRegistro() {
     var box = document.getElementById("pidAppBox");
-    var btnSalvar = document.getElementById("pidBtnSalvar");
-    var inpSolicitante = document.getElementById("pidSolicitante");
-    var inpTelefone = document.getElementById("pidTelefone");
-    var inpData = document.getElementById("pidDataAtendimento");
-    var selParceria = document.getElementById("pidParceria");
-    var selServico = document.getElementById("pidTipoServico");
-    var loggedEl = document.getElementById("pidLoggedUserBig");
-
-    if (!box) return;
-    var url = (box.getAttribute("data-url") || "").trim();
-    if (!url) {
-      setStatus("URL de envio não configurada", "error");
-      return;
-    }
-
-    var solicitante = (inpSolicitante && inpSolicitante.value || "").trim();
-    var telefone = (inpTelefone && inpTelefone.value || "").trim();
-    var dataAtend = (inpData && inpData.value || "").trim() || getTodayISO();
-    var parceria = (selParceria && selParceria.value || "").trim();
-    var servico = (selServico && selServico.value || "").trim();
-    var operador = (loggedEl && loggedEl.textContent || "").trim();
-    if (!operador || operador === "—" || operador === "&mdash;") {
-      operador = resolveOperator() || "Não identificado";
-    }
-
-    if (!solicitante) {
-      setStatus("Informe o nome do solicitante", "error");
-      if (inpSolicitante) inpSolicitante.focus();
-      return;
-    }
-    if (!parceria) {
-      setStatus("Selecione a parceria", "error");
-      if (selParceria) selParceria.focus();
-      return;
-    }
-    if (!servico) {
-      setStatus("Selecione o tipo de serviço", "error");
-      if (selServico) selServico.focus();
-      return;
-    }
-
-    var payload = {
-      Solicitante: solicitante,
-      Telefone: telefone,
-      DataAtendimento: dataAtend,
-      Parceria: parceria,
-      TipoServico: servico,
-      Operador: operador
-    };
-
-    if (btnSalvar) {
-      btnSalvar.disabled = true;
-      btnSalvar.style.opacity = "0.7";
-      btnSalvar.textContent = "Enviando...";
-    }
-    setStatus("Enviando registro...", "loading");
-
-    fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    })
-      .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.text();
-      })
-      .then(function () {
-        setStatus("Registrado com sucesso", "success");
-        if (inpSolicitante) inpSolicitante.value = "";
-        if (inpTelefone) inpTelefone.value = "";
-        if (inpData) inpData.value = getTodayISO();
-        if (selParceria) selParceria.value = "";
-        populateServicos("");
-        if (inpSolicitante) inpSolicitante.focus();
-      })
-      .catch(function (err) {
-        setStatus("Erro ao enviar: " + err.message, "error");
-      })
-      .finally(function () {
-        if (btnSalvar) {
-          btnSalvar.disabled = false;
-          btnSalvar.style.opacity = "1";
-          btnSalvar.textContent = "Registrar Atendimento";
-        }
-      });
-  }
-
-  function bindRegistroUi() {
-    var box = document.getElementById("pidAppBox");
-    if (!box) return false;
+    var elBtnSalvar = document.getElementById("pidBtnSalvar");
+    if (!box || !elBtnSalvar) return false;
     if (box.getAttribute("data-reg-bound") === "1") return true;
     box.setAttribute("data-reg-bound", "1");
 
-    var loggedEl = document.getElementById("pidLoggedUserBig");
-    if (loggedEl) {
-      var op = resolveOperator();
-      loggedEl.textContent = op || "Não identificado";
+    var elUserBig = document.getElementById("pidLoggedUserBig");
+    var elFiltro = document.getElementById("pidFiltro");
+    var elUnidade = document.getElementById("pidUnidade");
+    var elMemInfo = document.getElementById("pidMemoriaInfo");
+    var elParceria = document.getElementById("pidParceria");
+    var elTipoServico = document.getElementById("pidTipoServico");
+    var elBtnSair = document.getElementById("pidBtnSair");
+    var elStatus = document.getElementById("pidStatusTag");
+
+    function setStatus(texto, bg, cor, borda) {
+      if (!elStatus) return;
+      elStatus.textContent = texto;
+      elStatus.style.background = bg;
+      elStatus.style.color = cor;
+      elStatus.style.borderColor = borda;
     }
 
-    var inpData = document.getElementById("pidDataAtendimento");
-    if (inpData && !inpData.value) {
-      inpData.value = getTodayISO();
+    function resolverUsuarioLogado() {
+      var u = "";
+      try {
+        var params = new URLSearchParams(window.location.search);
+        u = (params.get("u") || "").trim();
+        if (u) {
+          sessionStorage.setItem("tjpa_pid_user", u);
+        } else {
+          u = (sessionStorage.getItem("tjpa_pid_user") || "").trim();
+        }
+      } catch (e) {}
+
+      if (elUserBig) {
+        elUserBig.textContent = u || "não identificado";
+      }
+      return u;
     }
 
-    var inpTelefone = document.getElementById("pidTelefone");
-    if (inpTelefone) {
-      inpTelefone.addEventListener("input", function () {
-        this.value = maskPhone(this.value);
+    function popularPids(filtroTexto) {
+      if (!elUnidade) return;
+      var atual = elUnidade.value;
+      var q = String(filtroTexto || "").toLowerCase().trim();
+      elUnidade.innerHTML = "";
+
+      var optPadrao = document.createElement("option");
+      optPadrao.value = "";
+      optPadrao.textContent = "Selecione o PID...";
+      elUnidade.appendChild(optPadrao);
+
+      for (var i = 0; i < pids.length; i++) {
+        var cod = pids[i][0];
+        var nome = pids[i][1];
+        if (!q || cod.toLowerCase().indexOf(q) !== -1 || nome.toLowerCase().indexOf(q) !== -1) {
+          var opt = document.createElement("option");
+          opt.value = cod;
+          opt.textContent = nome + " (" + cod + ")";
+          elUnidade.appendChild(opt);
+        }
+      }
+
+      if (atual) elUnidade.value = atual;
+    }
+
+    function carregarServicos(parceria) {
+      if (!elTipoServico) return;
+      var lista = mapaServicos[parceria] || [];
+      elTipoServico.innerHTML = "";
+
+      var opt0 = document.createElement("option");
+      opt0.value = "";
+      opt0.textContent = lista.length ? "Selecione o serviço..." : "Escolha a parceria antes";
+      elTipoServico.appendChild(opt0);
+
+      for (var i = 0; i < lista.length; i++) {
+        var opt = document.createElement("option");
+        opt.value = lista[i];
+        opt.textContent = lista[i];
+        elTipoServico.appendChild(opt);
+      }
+    }
+
+    function salvarMemoriaPid(valor) {
+      if (!valor) return;
+      try {
+        localStorage.setItem("tjpa_pid_unidade", valor);
+      } catch (e) {}
+      if (elMemInfo) {
+        elMemInfo.textContent = "Salvo neste navegador: " + valor;
+        elMemInfo.style.color = "#15803d";
+      }
+    }
+
+    function obterPidAtual() {
+      if (elUnidade && elUnidade.value) return elUnidade.value.trim();
+      try {
+        return (localStorage.getItem("tjpa_pid_unidade") || "").trim();
+      } catch (e) {
+        return "";
+      }
+    }
+
+    if (elFiltro) {
+      elFiltro.addEventListener("input", function () {
+        popularPids(this.value);
       });
     }
 
-    var selParceria = document.getElementById("pidParceria");
-    if (selParceria) {
-      selParceria.addEventListener("change", function () {
-        populateServicos(this.value);
+    if (elUnidade) {
+      elUnidade.addEventListener("change", function () {
+        salvarMemoriaPid(this.value);
       });
     }
 
-    var btnSair = document.getElementById("pidBtnSair");
-    if (btnSair) {
-      btnSair.addEventListener("click", function () {
-        clearOperatorSession();
+    if (elParceria) {
+      elParceria.addEventListener("change", function () {
+        carregarServicos(this.value);
+      });
+    }
+
+    if (elBtnSair) {
+      elBtnSair.addEventListener("click", function () {
+        try {
+          sessionStorage.removeItem("tjpa_pid_user");
+        } catch (e) {}
         var loginUrl = (box.getAttribute("data-login-url") || "").trim();
-        if (loginUrl) {
-          window.location.href = loginUrl;
+        if (loginUrl.indexOf("http") === 0 || loginUrl.indexOf("/") === 0) {
+          try {
+            window.top.location.href = loginUrl;
+          } catch (e) {
+            window.location.href = loginUrl;
+          }
+        } else if (elUserBig) {
+          elUserBig.textContent = "sessão encerrada";
         }
       });
     }
 
-    var btnSalvar = document.getElementById("pidBtnSalvar");
-    if (btnSalvar) {
-      btnSalvar.addEventListener("click", handleSubmit);
+    elBtnSalvar.addEventListener("click", function () {
+      var url = (box.getAttribute("data-url") || "").trim();
+      var usuarioAtual = resolverUsuarioLogado();
+      var pid = obterPidAtual();
+      var elSol = document.getElementById("pidSolicitante");
+      var elTel = document.getElementById("pidTelefone");
+      var elDat = document.getElementById("pidDataAtendimento");
+      var sol = (elSol ? elSol.value : "").trim();
+      var tel = (elTel ? elTel.value : "").trim();
+      var dat = elDat ? elDat.value : "";
+      var par = elParceria ? elParceria.value : "";
+      var tip = elTipoServico ? elTipoServico.value : "";
+
+      if (!sol || !tel || !dat || !par || !tip || (elUnidade && !pid)) {
+        setStatus("Preencha todos os campos", "#fef2f2", "#b91c1c", "#fecaca");
+        return;
+      }
+
+      if (pid) salvarMemoriaPid(pid);
+
+      if (!url || url.indexOf("http") !== 0) {
+        setStatus("Configure a URL do fluxo", "#fffbeb", "#b45309", "#fde68a");
+        return;
+      }
+
+      elBtnSalvar.disabled = true;
+      setStatus("Salvando...", "#f0f9ff", "#0284c7", "#bae6fd");
+
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          Usuario: usuarioAtual,
+          PID: pid,
+          DataAtendimento: dat,
+          Solicitante: sol,
+          Telefone: tel,
+          Parceria: par,
+          TipoServico: tip,
+          DataRegistro: new Date().toISOString()
+        })
+      })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.text().then(function (t) {
+            try {
+              return JSON.parse(t);
+            } catch (_) {
+              return { ok: true };
+            }
+          });
+        })
+        .then(function () {
+          setStatus("Atendimento registrado!", "#f0fdf4", "#15803d", "#bbf7d0");
+          if (elSol) elSol.value = "";
+          if (elTel) elTel.value = "";
+          if (elParceria) elParceria.value = "";
+          carregarServicos("");
+          elBtnSalvar.disabled = false;
+        })
+        .catch(function (err) {
+          setStatus("Erro ao salvar: " + err.message, "#fef2f2", "#b91c1c", "#fecaca");
+          elBtnSalvar.disabled = false;
+        });
+    });
+
+    popularPids("");
+    carregarServicos(elParceria ? elParceria.value : "");
+
+    try {
+      var savedPid = localStorage.getItem("tjpa_pid_unidade");
+      if (savedPid && elUnidade) {
+        elUnidade.value = savedPid;
+        salvarMemoriaPid(savedPid);
+      }
+    } catch (e) {}
+
+    var uInicial = resolverUsuarioLogado();
+    if (!uInicial) {
+      var loginUrlInit = (box.getAttribute("data-login-url") || "").trim();
+      if (loginUrlInit.indexOf("http") === 0 || loginUrlInit.indexOf("/") === 0) {
+        try {
+          window.top.location.href = loginUrlInit;
+        } catch (e) {
+          window.location.href = loginUrlInit;
+        }
+      }
     }
 
     return true;
   }
 
-  function watchRegistroBoot() {
-    if (bindRegistroUi()) return;
+  function startWatch() {
+    if (initRegistro()) return;
     var tries = 0;
-    var timer = setInterval(function () {
+    var iv = setInterval(function () {
       tries++;
-      if (bindRegistroUi() || tries > 60) clearInterval(timer);
-    }, 250);
+      if (initRegistro() || tries > 80) clearInterval(iv);
+    }, 200);
 
     if (typeof MutationObserver !== "undefined" && document.body) {
       var obs = new MutationObserver(function () {
-        if (bindRegistroUi()) obs.disconnect();
+        if (initRegistro()) obs.disconnect();
       });
       obs.observe(document.body, { childList: true, subtree: true });
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", watchRegistroBoot);
+    document.addEventListener("DOMContentLoaded", startWatch);
   } else {
-    watchRegistroBoot();
+    startWatch();
   }
 })();
