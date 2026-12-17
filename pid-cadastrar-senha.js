@@ -2,8 +2,8 @@
   const box = document.getElementById("pidSetPassBox");
   if (!box) return;
 
-  const urlFluxo = box.getAttribute("data-url") || "";
-  const urlLogin = box.getAttribute("data-login-url") || "";
+  const urlFluxo = (box.getAttribute("data-url") || "").trim();
+  const urlLogin = (box.getAttribute("data-login-url") || "").trim();
 
   const pass1El = document.getElementById("pidSpPass1");
   const pass2El = document.getElementById("pidSpPass2");
@@ -27,6 +27,7 @@
     if (!msgEl) return;
     msgEl.style.display = "block";
     msgEl.textContent = texto;
+
     if (tipo === "ok") {
       msgEl.style.background = "#f0fdf4";
       msgEl.style.border = "1px solid #bbf7d0";
@@ -38,36 +39,52 @@
     }
   }
 
+  function setCamposDisabled(disabled) {
+    if (pass1El) pass1El.disabled = disabled;
+    if (pass2El) pass2El.disabled = disabled;
+    if (btnSalvar) btnSalvar.disabled = disabled;
+  }
+
   if (btnLogin) {
     btnLogin.addEventListener("click", () => {
-      if (urlLogin) window.location.href = urlLogin;
+      if (urlLogin) {
+        window.location.href = urlLogin;
+      }
     });
   }
 
   if (!email || !token) {
     setStatus("Inválido", "#fef2f2", "#b91c1c");
     showMsg("erro", "Link inválido ou incompleto. Solicite um novo link na tela de login.");
-    if (pass1El) pass1El.disabled = true;
-    if (pass2El) pass2El.disabled = true;
-    if (btnSalvar) btnSalvar.disabled = true;
+    setCamposDisabled(true);
+    return;
+  }
+
+  if (!urlFluxo) {
+    setStatus("Erro", "#fef2f2", "#b91c1c");
+    showMsg("erro", "URL do fluxo de redefinição não configurada.");
+    setCamposDisabled(true);
     return;
   }
 
   if (btnSalvar) {
     btnSalvar.addEventListener("click", async () => {
       const novaSenha = (pass1El ? pass1El.value : "").trim();
-      const confirmar = (pass2El ? pass2El.value : "").trim();
+      const confirmarSenha = (pass2El ? pass2El.value : "").trim();
 
       if (novaSenha.length < 6) {
         showMsg("erro", "A senha deve ter pelo menos 6 caracteres.");
-        return;
-      }
-      if (novaSenha !== confirmar) {
-        showMsg("erro", "As senhas não conferem.");
+        if (pass1El) pass1El.focus();
         return;
       }
 
-      btnSalvar.disabled = true;
+      if (novaSenha !== confirmarSenha) {
+        showMsg("erro", "As senhas não conferem.");
+        if (pass2El) pass2El.focus();
+        return;
+      }
+
+      setCamposDisabled(true);
       btnSalvar.textContent = "Salvando...";
       setStatus("Enviando...", "#eff6ff", "#1d4ed8");
       if (msgEl) msgEl.style.display = "none";
@@ -75,11 +92,13 @@
       try {
         const resp = await fetch(urlFluxo, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json"
+          },
           body: JSON.stringify({
             email: email,
             token: token,
-            novaSenha: novaSenha
+            senha: novaSenha
           })
         });
 
@@ -90,17 +109,23 @@
           showMsg("ok", data.mensagem || "Senha salva com sucesso! Redirecionando para o login...");
           if (pass1El) pass1El.value = "";
           if (pass2El) pass2El.value = "";
-          setTimeout(() => {
-            if (urlLogin) window.location.replace(urlLogin);
-          }, 2200);
+
+          if (urlLogin) {
+            setTimeout(() => {
+              window.location.replace(urlLogin);
+            }, 2200);
+          }
         } else {
-          btnSalvar.disabled = false;
+          setCamposDisabled(false);
           btnSalvar.textContent = "Salvar Senha e Concluir";
           setStatus("Erro", "#fef2f2", "#b91c1c");
-          showMsg("erro", data.mensagem || "Link inválido, expirado ou já utilizado. Solicite um novo link.");
+          showMsg(
+            "erro",
+            data.mensagem || "Link inválido, expirado ou já utilizado. Solicite um novo link."
+          );
         }
       } catch (err) {
-        btnSalvar.disabled = false;
+        setCamposDisabled(false);
         btnSalvar.textContent = "Salvar Senha e Concluir";
         setStatus("Erro", "#fef2f2", "#b91c1c");
         showMsg("erro", "Erro de conexão ao salvar a senha. Tente novamente.");
