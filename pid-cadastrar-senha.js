@@ -1,199 +1,110 @@
-(function () {
-  function initSetPassword() {
-    var box = document.getElementById("pidSetPassBox");
-    var btnSalvar = document.getElementById("pidSpBtnSalvar");
-    if (!box || !btnSalvar) return false;
-    if (box.getAttribute("data-sp-bound") === "1") return true;
-    box.setAttribute("data-sp-bound", "1");
+(() => {
+  const box = document.getElementById("pidSetPassBox");
+  if (!box) return;
 
-    var inpPass1 = document.getElementById("pidSpPass1");
-    var inpPass2 = document.getElementById("pidSpPass2");
-    var statusEl = document.getElementById("pidSpStatus");
-    var msgEl = document.getElementById("pidSpMsg");
-    var btnLogin = document.getElementById("pidSpBtnLogin");
+  const urlFluxo = box.getAttribute("data-url") || "";
+  const urlLogin = box.getAttribute("data-login-url") || "";
 
-    var emailParam = "";
-    try {
-      var params = new URLSearchParams(window.location.search || "");
-      emailParam = (params.get("email") || params.get("u") || params.get("usuario") || "")
-        .trim()
-        .toLowerCase();
-    } catch (e) {}
+  const pass1El = document.getElementById("pidSpPass1");
+  const pass2El = document.getElementById("pidSpPass2");
+  const btnSalvar = document.getElementById("pidSpBtnSalvar");
+  const btnLogin = document.getElementById("pidSpBtnLogin");
+  const statusEl = document.getElementById("pidSpStatus");
+  const msgEl = document.getElementById("pidSpMsg");
 
-    function setBadge(text, kind) {
-      if (!statusEl) return;
-      statusEl.textContent = text;
-      if (kind === "loading") {
-        statusEl.style.background = "#e0f2fe";
-        statusEl.style.color = "#0369a1";
-      } else if (kind === "success") {
-        statusEl.style.background = "#dcfce7";
-        statusEl.style.color = "#15803d";
-      } else if (kind === "error") {
-        statusEl.style.background = "#fee2e2";
-        statusEl.style.color = "#b91c1c";
-      } else {
-        statusEl.style.background = "#f1f5f9";
-        statusEl.style.color = "#475569";
-      }
+  const params = new URLSearchParams(window.location.search);
+  const email = (params.get("email") || "").trim().toLowerCase();
+  const token = (params.get("token") || "").trim();
+
+  function setStatus(texto, bg, color) {
+    if (!statusEl) return;
+    statusEl.textContent = texto;
+    statusEl.style.background = bg;
+    statusEl.style.color = color;
+  }
+
+  function showMsg(tipo, texto) {
+    if (!msgEl) return;
+    msgEl.style.display = "block";
+    msgEl.textContent = texto;
+    if (tipo === "ok") {
+      msgEl.style.background = "#f0fdf4";
+      msgEl.style.border = "1px solid #bbf7d0";
+      msgEl.style.color = "#15803d";
+    } else {
+      msgEl.style.background = "#fef2f2";
+      msgEl.style.border = "1px solid #fecaca";
+      msgEl.style.color = "#b91c1c";
     }
+  }
 
-    function showMsg(text, kind) {
-      if (!msgEl) return;
-      msgEl.style.display = "block";
-      msgEl.textContent = text;
-      if (kind === "error") {
-        msgEl.style.background = "#fef2f2";
-        msgEl.style.color = "#b91c1c";
-        msgEl.style.border = "1px solid #fecaca";
-      } else if (kind === "success") {
-        msgEl.style.background = "#f0fdf4";
-        msgEl.style.color = "#15803d";
-        msgEl.style.border = "1px solid #bbf7d0";
-      } else {
-        msgEl.style.background = "#f0f9ff";
-        msgEl.style.color = "#0369a1";
-        msgEl.style.border = "1px solid #bae6fd";
-      }
-    }
-
-    function goLogin() {
-      var loginUrl = (box.getAttribute("data-login-url") || "").trim();
-      if (!loginUrl) return;
-      try {
-        window.top.location.href = loginUrl;
-      } catch (e) {
-        window.location.href = loginUrl;
-      }
-    }
-
-    if (btnLogin) {
-      btnLogin.addEventListener("click", goLogin);
-    }
-
-    if (!emailParam) {
-      setBadge("E-mail ausente", "error");
-      showMsg(
-        "Link incompleto: o e-mail não foi identificado na URL. Solicite um novo link na tela de 1º acesso.",
-        "error"
-      );
-      btnSalvar.disabled = true;
-      btnSalvar.style.opacity = "0.55";
-      return true;
-    }
-
-    setBadge("Pronto", "info");
-
-    function submitPassword() {
-      var url = (box.getAttribute("data-url") || "").trim();
-      var p1 = (inpPass1 && inpPass1.value || "").trim();
-      var p2 = (inpPass2 && inpPass2.value || "").trim();
-
-      if (p1.length < 6) {
-        setBadge("Senha curta", "error");
-        showMsg("A senha deve ter pelo menos 6 caracteres.", "error");
-        if (inpPass1) inpPass1.focus();
-        return;
-      }
-
-      if (p1 !== p2) {
-        setBadge("Não confere", "error");
-        showMsg("As senhas digitadas não são iguais.", "error");
-        if (inpPass2) inpPass2.focus();
-        return;
-      }
-
-      if (!url || url.indexOf("http") !== 0) {
-        setBadge("Sem webhook", "error");
-        showMsg("Configure a URL do fluxo no atributo data-url do HTML.", "error");
-        return;
-      }
-
-      var usuarioDerivado = emailParam.indexOf("@") !== -1 ? emailParam.split("@")[0] : emailParam;
-
-      btnSalvar.disabled = true;
-      btnSalvar.style.opacity = "0.75";
-      var oldLabel = btnSalvar.textContent;
-      btnSalvar.textContent = "Salvando senha...";
-      setBadge("Salvando...", "loading");
-      showMsg("Salvando sua senha na base de credenciais...", "info");
-
-      fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: emailParam,
-          usuario: usuarioDerivado,
-          senha: p1
-        })
-      })
-        .then(function (r) {
-          return r.text().then(function (txt) {
-            var parsed = {};
-            try {
-              parsed = txt ? JSON.parse(txt) : {};
-            } catch (_) {}
-            if (!r.ok || parsed.ok === false || parsed.sucesso === false) {
-              throw new Error(
-                parsed.mensagem || parsed.erro || "Não foi possível salvar a senha (HTTP " + r.status + ")."
-              );
-            }
-            return parsed;
-          });
-        })
-        .then(function (data) {
-          setBadge("Concluído", "success");
-          showMsg(
-            data.mensagem || "Senha cadastrada com sucesso! Redirecionando para o login...",
-            "success"
-          );
-          if (inpPass1) inpPass1.value = "";
-          if (inpPass2) inpPass2.value = "";
-          setTimeout(goLogin, 1600);
-        })
-        .catch(function (err) {
-          setBadge("Erro", "error");
-          showMsg(err.message || "Erro ao salvar a senha.", "error");
-          btnSalvar.disabled = false;
-          btnSalvar.style.opacity = "1";
-          btnSalvar.textContent = oldLabel;
-        });
-    }
-
-    btnSalvar.addEventListener("click", submitPassword);
-
-    [inpPass1, inpPass2].forEach(function (inp) {
-      if (!inp) return;
-      inp.addEventListener("keydown", function (ev) {
-        if (ev.key === "Enter") {
-          ev.preventDefault();
-          submitPassword();
-        }
-      });
+  if (btnLogin) {
+    btnLogin.addEventListener("click", () => {
+      if (urlLogin) window.location.href = urlLogin;
     });
-
-    return true;
   }
 
-  function watchSetPassword() {
-    if (initSetPassword()) return;
-    var tries = 0;
-    var iv = setInterval(function () {
-      tries++;
-      if (initSetPassword() || tries > 80) clearInterval(iv);
-    }, 200);
-
-    if (typeof MutationObserver !== "undefined" && document.body) {
-      var obs = new MutationObserver(function () {
-        if (initSetPassword()) obs.disconnect();
-      });
-      obs.observe(document.body, { childList: true, subtree: true });
-    }
+  if (!email || !token) {
+    setStatus("Inválido", "#fef2f2", "#b91c1c");
+    showMsg("erro", "Link inválido ou incompleto. Solicite um novo link na tela de login.");
+    if (pass1El) pass1El.disabled = true;
+    if (pass2El) pass2El.disabled = true;
+    if (btnSalvar) btnSalvar.disabled = true;
+    return;
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", watchSetPassword);
-  } else {
-    watchSetPassword();
+  if (btnSalvar) {
+    btnSalvar.addEventListener("click", async () => {
+      const novaSenha = (pass1El ? pass1El.value : "").trim();
+      const confirmar = (pass2El ? pass2El.value : "").trim();
+
+      if (novaSenha.length < 6) {
+        showMsg("erro", "A senha deve ter pelo menos 6 caracteres.");
+        return;
+      }
+      if (novaSenha !== confirmar) {
+        showMsg("erro", "As senhas não conferem.");
+        return;
+      }
+
+      btnSalvar.disabled = true;
+      btnSalvar.textContent = "Salvando...";
+      setStatus("Enviando...", "#eff6ff", "#1d4ed8");
+      if (msgEl) msgEl.style.display = "none";
+
+      try {
+        const resp = await fetch(urlFluxo, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: email,
+            token: token,
+            novaSenha: novaSenha
+          })
+        });
+
+        const data = await resp.json().catch(() => ({}));
+
+        if (resp.ok && data.ok === true) {
+          setStatus("Concluído", "#f0fdf4", "#15803d");
+          showMsg("ok", data.mensagem || "Senha salva com sucesso! Redirecionando para o login...");
+          if (pass1El) pass1El.value = "";
+          if (pass2El) pass2El.value = "";
+          setTimeout(() => {
+            if (urlLogin) window.location.replace(urlLogin);
+          }, 2200);
+        } else {
+          btnSalvar.disabled = false;
+          btnSalvar.textContent = "Salvar Senha e Concluir";
+          setStatus("Erro", "#fef2f2", "#b91c1c");
+          showMsg("erro", data.mensagem || "Link inválido, expirado ou já utilizado. Solicite um novo link.");
+        }
+      } catch (err) {
+        btnSalvar.disabled = false;
+        btnSalvar.textContent = "Salvar Senha e Concluir";
+        setStatus("Erro", "#fef2f2", "#b91c1c");
+        showMsg("erro", "Erro de conexão ao salvar a senha. Tente novamente.");
+      }
+    });
   }
 })();
