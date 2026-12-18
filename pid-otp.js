@@ -1,0 +1,259 @@
+(function () {
+  var app = document.getElementById("pidLoginApp");
+  if (!app || app.getAttribute("data-bound") === "1") return;
+  app.setAttribute("data-bound", "1");
+
+  var authUrl = (app.getAttribute("data-auth-url") || "").trim();
+  var otpUrl = (app.getAttribute("data-otp-url") || authUrl).trim();
+  var nextUrl = (app.getAttribute("data-next-url") || "").trim();
+
+  var boxEntrar = document.getElementById("pidBoxEntrar");
+  var boxOtp = document.getElementById("pidBoxOtp");
+  var inpEmail = document.getElementById("pidUser");
+  var btnGo = document.getElementById("pidBtnGo");
+  var msgLogin = document.getElementById("pidMsgLogin");
+
+  var otpEmailLbl = document.getElementById("pidOtpEmailLbl");
+  var btnVerifyOtp = document.getElementById("pidBtnVerifyOtp");
+  var btnVoltarEmail = document.getElementById("pidBtnVoltarEmail");
+  var btnReenviarOtp = document.getElementById("pidBtnReenviarOtp");
+  var msgOtp = document.getElementById("pidMsgOtp");
+  var otpDigits = Array.prototype.slice.call(app.querySelectorAll(".pid-otp-digit"));
+
+  var state = {
+    email: "",
+    challengeToken: "",
+    busy: false,
+    resendTimer: null
+  };
+
+  function showMsg(el, text, ok) {
+    if (!el) return;
+    el.style.display = "block";
+    el.textContent = text;
+    if (ok) {
+      el.style.background = "#dcfce7";
+      el.style.color = "#166534";
+      el.style.border = "1px solid #86efac";
+    } else {
+      el.style.background = "#fee2e2";
+      el.style.color = "#991b1b";
+      el.style.border = "1px solid #fca5a5";
+    }
+  }
+
+  function clearMsg(el) {
+    if (!el) return;
+    el.style.display = "none";
+    el.textContent = "";
+  }
+
+  function isValidEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
+  }
+
+  function getCode() {
+    return otpDigits.map(function (d) { return (d.value || "").replace(/\D/g, ""); }).join("");
+  }
+
+  function clearDigits(focusFirst) {
+    otpDigits.forEach(function (d) { d.value = ""; });
+    if (focusFirst && otpDigits[0]) otpDigits[0].focus();
+  }
+
+  function startResendCountdown(seconds) {
+    if (state.resendTimer) clearInterval(state.resendTimer);
+    var left = seconds;
+    btnReenviarOtp.disabled = true;
+    btnReenviarOtp.style.opacity = "0.55";
+    btnReenviarOtp.textContent = "Reenviar código (" + left + "s)";
+
+    state.resendTimer = setInterval(function () {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(state.resendTimer);
+        state.resendTimer = null;
+        btnReenviarOtp.disabled = false;
+        btnReenviarOtp.style.opacity = "1";
+        btnReenviarOtp.textContent = "Reenviar código";
+      } else {
+        btnReenviarOtp.textContent = "Reenviar código (" + left + "s)";
+      }
+    }, 1000);
+  }
+
+  function postJson(url, payload) {
+    return fetch(url, {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.text().then(function (txt) {
+        var data = {};
+        if (txt) {
+          try { data = JSON.parse(txt); } catch (e) { data = { raw: txt }; }
+        }
+        if (!r.ok) {
+          throw new Error(data.message || data.erro || ("Erro HTTP " + r.status));
+        }
+        return data;
+      });
+    });
+  }
+
+  function sendOtp(isResend) {
+    var email = isResend ? state.email : String(inpEmail.value || "").trim().toLowerCase();
+    if (!isValidEmail(email)) {
+      showMsg(msgLogin, "Informe um e-mail válido.", false);
+      inpEmail.focus();
+      return;
+    }
+    if (!authUrl) {
+      showMsg(msgLogin, "URL de autenticação não configurada.", false);
+      return;
+    }
+
+    state.busy = true;
+    var activeBtn = isResend ? btnReenviarOtp : btnGo;
+    var oldLabel = activeBtn.textContent;
+    activeBtn.disabled = true;
+    activeBtn.textContent = isResend ? "Reenviando..." : "Validando e-mail...";
+    clearMsg(msgLogin);
+    clearMsg(msgOtp);
+
+    postJson(authUrl, {
+      acao: "solicitar_otp",
+      email: email,
+      usuario: email,
+      resend: !!isResend
+    })
+      .then(function (data) {
+        state.busy = false;
+        activeBtn.disabled = false;
+        activeBtn.textContent = oldLabel;
+
+        var autorizado = data.ok !== false && data.autorizado !== false && data.authorized !== false;
+        if (!autorizado) {
+          showMsg(isResend ? msgOtp : msgLogin, data.message || data.mensagem || "E-mail não autorizado.", false);
+          return;
+        }
+
+        state.email = email;
+        state.challengeToken = data.challengeToken || data.token || "";
+        otpEmailLbl.textContent = email;
+
+        boxEntrar.style.display = "none";
+        boxOtp.style.display = "block";
+        clearDigits(true);
+        startResendCountdown(60);
+        showMsg(msgOtp, data.message || data.mensagem || "Código enviado! Verifique sua caixa de entrada.", true);
+      })
+      .catch(function (err) {
+        state.busy = false;
+        activeBtn.disabled = false;
+        activeBtn.textContent = oldLabel;
+        showMsg(isResend ? msgOtp : msgLogin, err.message || "Falha ao conectar com a automação.", false);
+      });
+  }
+
+  function verifyOtp() {
+    var code = getCode();
+    if (code.length < 6) {
+      showMsg(msgOtp, "Digite os 6 dígitos do código OTP.", false);
+      if (otpDigits[0]) otpDigits[0].focus();
+      return;
+    }
+    if (!otpUrl) {
+      showMsg(msgOtp, "URL de validação OTP não configurada.", false);
+      return;
+    }
+
+    state.busy = true;
+    btnVerifyOtp.disabled = true;
+    btnVerifyOtp.textContent = "Validando...";
+    clearMsg(msgOtp);
+
+    postJson(otpUrl, {
+      acao: "validar_otp",
+      email: state.email,
+      usuario: state.email,
+      codigo: code,
+      otp: code,
+      challengeToken: state.challengeToken
+    })
+      .then(function (data) {
+        state.busy = false;
+        btnVerifyOtp.disabled = false;
+        btnVerifyOtp.textContent = "Validar e Entrar no Sistema";
+
+        var valido = data.valid === true || data.valido === true || data.ok === true;
+        if (!valido) {
+          showMsg(msgOtp, data.message || data.mensagem || "Código inválido ou expirado.", false);
+          clearDigits(true);
+          return;
+        }
+
+        try {
+          sessionStorage.setItem("pid_operador_sessao", JSON.stringify({
+            email: state.email,
+            nome: data.nome || data.operador || "",
+            pid: data.pid || "",
+            token: data.token || data.sessionToken || "",
+            loginEm: new Date().toISOString()
+          }));
+        } catch (e) {}
+
+        showMsg(msgOtp, "Acesso liberado! Redirecionando...", true);
+        setTimeout(function () {
+          if (nextUrl) window.location.href = nextUrl;
+        }, 600);
+      })
+      .catch(function (err) {
+        state.busy = false;
+        btnVerifyOtp.disabled = false;
+        btnVerifyOtp.textContent = "Validar e Entrar no Sistema";
+        showMsg(msgOtp, err.message || "Erro ao validar o código.", false);
+      });
+  }
+
+  if (btnGo) btnGo.addEventListener("click", function () { if (!state.busy) sendOtp(false); });
+  if (inpEmail) inpEmail.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !state.busy) sendOtp(false);
+  });
+
+  if (btnVerifyOtp) btnVerifyOtp.addEventListener("click", function () { if (!state.busy) verifyOtp(); });
+  if (btnReenviarOtp) btnReenviarOtp.addEventListener("click", function () {
+    if (!state.busy && !btnReenviarOtp.disabled) sendOtp(true);
+  });
+
+  if (btnVoltarEmail) {
+    btnVoltarEmail.addEventListener("click", function () {
+      if (state.resendTimer) clearInterval(state.resendTimer);
+      boxOtp.style.display = "none";
+      boxEntrar.style.display = "block";
+      clearMsg(msgOtp);
+      inpEmail.focus();
+    });
+  }
+
+  otpDigits.forEach(function (inp, idx) {
+    inp.addEventListener("input", function () {
+      inp.value = inp.value.replace(/\D/g, "").slice(0, 1);
+      if (inp.value && idx < otpDigits.length - 1) otpDigits[idx + 1].focus();
+      if (getCode().length === 6 && !state.busy) verifyOtp();
+    });
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Backspace" && !inp.value && idx > 0) otpDigits[idx - 1].focus();
+    });
+    inp.addEventListener("paste", function (e) {
+      var paste = (e.clipboardData || window.clipboardData).getData("text") || "";
+      var clean = paste.replace(/\D/g, "").slice(0, 6);
+      if (!clean) return;
+      e.preventDefault();
+      for (var i = 0; i < otpDigits.length; i++) otpDigits[i].value = clean.charAt(i) || "";
+      otpDigits[Math.min(clean.length, 5)].focus();
+      if (clean.length === 6 && !state.busy) verifyOtp();
+    });
+  });
+})();
