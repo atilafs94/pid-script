@@ -86,6 +86,16 @@
   var _biMaxId = 0;
   var _biDeltaTimer = null;
 
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function localIsoDate(offsetDays) {
+    var d = new Date();
+    if (offsetDays) d.setDate(d.getDate() + offsetDays);
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+
   function isDarkMode() {
     var app = document.getElementById("pidBiApp");
     return !!(app && app.getAttribute("data-dark") === "1");
@@ -124,7 +134,9 @@
     var m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
     if (m) return m[3] + "-" + m[2] + "-" + m[1];
     var d = new Date(s);
-    if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+    if (!isNaN(d.getTime())) {
+      return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    }
     return s.slice(0, 10);
   }
 
@@ -891,7 +903,7 @@
         if (t === "Tudo") b.setAttribute("data-active", "1");
         if (t === "Limpar Tudo") b.setAttribute("data-clear", "1");
         b.addEventListener("click", function () {
-          var hoje = new Date().toISOString().slice(0, 10);
+          var hoje = localIsoDate(0);
           window.biSt = window.biSt || {};
           window.biSt.dia = "";
           window.biSt.page = 1;
@@ -918,7 +930,7 @@
             window.biSt.ini = hoje;
             window.biSt.fim = hoje;
           } else if (t === "Últimos 7 dias") {
-            window.biSt.ini = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+            window.biSt.ini = localIsoDate(-6);
             window.biSt.fim = hoje;
           } else if (t === "Este Mês") {
             window.biSt.ini = hoje.slice(0, 8) + "01";
