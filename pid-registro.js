@@ -98,6 +98,23 @@
     "OUTROS": ["OUTROS SERVIÇOS"]
   };
 
+  function extrairUsuarioDeValor(raw) {
+    if (!raw) return "";
+    var s = String(raw).trim();
+    if (!s) return "";
+    if (s.charAt(0) === "{") {
+      try {
+        var obj = JSON.parse(s);
+        if (obj.exp && Number(obj.exp) < Date.now()) return "";
+        if (obj.expiresAt && Number(obj.expiresAt) < Date.now()) return "";
+        return String(obj.email || obj.user || obj.usuario || obj.u || "").trim();
+      } catch (e) {
+        return "";
+      }
+    }
+    return s;
+  }
+
   function initRegistro() {
     var box = document.getElementById("pidAppBox");
     var elBtnSalvar = document.getElementById("pidBtnSalvar");
@@ -124,20 +141,67 @@
 
     function resolverUsuarioLogado() {
       var u = "";
+      var chaves = [
+        "tjpa_pid_user",
+        "pid_auth_session",
+        "pid_user_email",
+        "pid_otp_user",
+        "pid_user"
+      ];
+
       try {
         var params = new URLSearchParams(window.location.search);
-        u = (params.get("u") || "").trim();
-        if (u) {
-          sessionStorage.setItem("tjpa_pid_user", u);
-        } else {
-          u = (sessionStorage.getItem("tjpa_pid_user") || "").trim();
-        }
+        u = (
+          params.get("u") ||
+          params.get("email") ||
+          params.get("user") ||
+          ""
+        ).trim();
       } catch (e) {}
+
+      if (!u) {
+        for (var i = 0; i < chaves.length; i++) {
+          try {
+            u = extrairUsuarioDeValor(sessionStorage.getItem(chaves[i]));
+            if (u) break;
+          } catch (e) {}
+        }
+      }
+
+      if (!u) {
+        for (var j = 0; j < chaves.length; j++) {
+          try {
+            u = extrairUsuarioDeValor(localStorage.getItem(chaves[j]));
+            if (u) break;
+          } catch (e) {}
+        }
+      }
+
+      if (u) {
+        try {
+          sessionStorage.setItem("tjpa_pid_user", u);
+          localStorage.setItem("tjpa_pid_user", u);
+        } catch (e) {}
+      }
 
       if (elUserBig) {
         elUserBig.textContent = u || "não identificado";
       }
       return u;
+    }
+
+    function limparSessao() {
+      var chaves = [
+        "tjpa_pid_user",
+        "pid_auth_session",
+        "pid_user_email",
+        "pid_otp_user",
+        "pid_user"
+      ];
+      for (var i = 0; i < chaves.length; i++) {
+        try { sessionStorage.removeItem(chaves[i]); } catch (e) {}
+        try { localStorage.removeItem(chaves[i]); } catch (e) {}
+      }
     }
 
     function popularPids(filtroTexto) {
@@ -223,9 +287,7 @@
 
     if (elBtnSair) {
       elBtnSair.addEventListener("click", function () {
-        try {
-          sessionStorage.removeItem("tjpa_pid_user");
-        } catch (e) {}
+        limparSessao();
         var loginUrl = (box.getAttribute("data-login-url") || "").trim();
         if (loginUrl.indexOf("http") === 0 || loginUrl.indexOf("/") === 0) {
           try {
