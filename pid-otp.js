@@ -69,7 +69,7 @@
     var email = String(payload.email || "").trim().toLowerCase();
     var registro = {
       email: email,
-      nome: payload.nome || "",
+      nome: String(payload.nome || "").trim(),
       pid: payload.pid || "",
       token: payload.token || "",
       issuedAt: agora,
@@ -282,7 +282,7 @@
         var emailConfirmado = String(data.email || state.email || "").trim().toLowerCase();
         salvarSessaoOtp({
           email: emailConfirmado,
-          nome: data.nome || data.operador || "",
+          nome: data.nome || data.operador || data.name || "",
           pid: data.pid || "",
           token: data.token || data.sessionToken || ""
         });
@@ -302,8 +302,13 @@
       });
   }
 
-  // Se já existe sessão válida de 1h, pula o OTP e entra direto no registro
-  if (nextUrl && lerSessaoAtiva()) {
+  // Se clicou em Sair (?sair=1), para na tela de login sem quicar de volta
+  var forcouSaida = false;
+  try {
+    forcouSaida = new URLSearchParams(window.location.search).get("sair") === "1";
+  } catch (e) {}
+
+  if (!forcouSaida && nextUrl && lerSessaoAtiva()) {
     navigateTo(nextUrl);
     return;
   }
