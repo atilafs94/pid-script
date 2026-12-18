@@ -115,7 +115,8 @@
       "pid_auth_session",
       "pid_user_email",
       "pid_otp_user",
-      "pid_user"
+      "pid_user",
+      "pid_operador_sessao"
     ];
     for (var i = 0; i < chaves.length; i++) {
       try { sessionStorage.removeItem(chaves[i]); } catch (e) {}
@@ -135,6 +136,7 @@
       }
       return {
         email: String(obj.email).trim().toLowerCase(),
+        nome: String(obj.nome || obj.operador || obj.name || "").trim(),
         exp: Number(obj.exp),
         issuedAt: Number(obj.issuedAt || Date.now())
       };
@@ -143,12 +145,13 @@
     }
   }
 
-  function gravarSessaoEstruturada(email, ttlMs, expExistente) {
+  function gravarSessaoEstruturada(email, ttlMs, expExistente, nomeExistente) {
     var limpo = String(email || "").trim().toLowerCase();
     if (!limpo) return null;
     var agora = Date.now();
     var exp = expExistente && Number(expExistente) > agora ? Number(expExistente) : agora + ttlMs;
-    var payload = { email: limpo, issuedAt: agora, exp: exp };
+    var nomeLimpo = String(nomeExistente || "").trim();
+    var payload = { email: limpo, nome: nomeLimpo, issuedAt: agora, exp: exp };
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
       localStorage.setItem("tjpa_pid_user", limpo);
@@ -157,21 +160,23 @@
     return payload;
   }
 
-  function extrairUsuarioLegado(raw) {
-    if (!raw) return "";
+  function extrairLegado(raw) {
+    if (!raw) return null;
     var s = String(raw).trim();
-    if (!s) return "";
+    if (!s) return null;
     if (s.charAt(0) === "{") {
       try {
         var obj = JSON.parse(s);
-        if (obj.exp && Number(obj.exp) <= Date.now()) return "";
-        if (obj.expiresAt && Number(obj.expiresAt) <= Date.now()) return "";
-        return String(obj.email || obj.user || obj.usuario || obj.u || "").trim().toLowerCase();
+        if (obj.exp && Number(obj.exp) <= Date.now()) return null;
+        if (obj.expiresAt && Number(obj.expiresAt) <= Date.now()) return null;
+        var email = String(obj.email || obj.user || obj.usuario || obj.u || "").trim().toLowerCase();
+        var nome = String(obj.nome || obj.operador || obj.name || "").trim();
+        return email ? { email: email, nome: nome } : null;
       } catch (e) {
-        return "";
+        return null;
       }
     }
-    return s.toLowerCase();
+    return { email: s.toLowerCase(), nome: "" };
   }
 
   function initRegistro() {
@@ -215,6 +220,7 @@
     function resolverUsuarioLogado() {
       var sessao = lerSessaoEstruturada();
       var uParam = "";
+      var nomeParam = "";
 
       try {
         var params = new URLSearchParams(window.location.search);
@@ -224,29 +230,39 @@
           params.get("user") ||
           ""
         ).trim().toLowerCase();
+        nomeParam = (params.get("nome") || "").trim();
       } catch (e) {}
 
       if (uParam) {
         var expPreservado = sessao && sessao.email === uParam ? sessao.exp : null;
-        sessao = gravarSessaoEstruturada(uParam, ttlMs, expPreservado);
+        var nomePreservado = nomeParam || (sessao && sessao.email === uParam ? sessao.nome : "");
+        sessao = gravarSessaoEstruturada(uParam, ttlMs, expPreservado, nomePreservado);
       } else if (!sessao) {
-        var chavesLegadas = ["tjpa_pid_user", "pid_auth_session", "pid_user_email", "pid_otp_user", "pid_user"];
+        var chavesLegadas = [
+          "pid_operador_sessao",
+          "tjpa_pid_user",
+          "pid_auth_session",
+          "pid_user_email",
+          "pid_otp_user",
+          "pid_user"
+        ];
         for (var i = 0; i < chavesLegadas.length; i++) {
-          var val = "";
-          try { val = extrairUsuarioLegado(sessionStorage.getItem(chavesLegadas[i])); } catch (e) {}
-          if (!val) {
-            try { val = extrairUsuarioLegado(localStorage.getItem(chavesLegadas[i])); } catch (e) {}
+          var legado = null;
+          try { legado = extrairLegado(sessionStorage.getItem(chavesLegadas[i])); } catch (e) {}
+          if (!legado) {
+            try { legado = extrairLegado(localStorage.getItem(chavesLegadas[i])); } catch (e) {}
           }
-          if (val) {
-            sessao = gravarSessaoEstruturada(val, ttlMs, null);
+          if (legado && legado.email) {
+            sessao = gravarSessaoEstruturada(legado.email, ttlMs, null, legado.nome);
             break;
           }
         }
       }
 
       var usuarioFinal = sessao ? sessao.email : "";
+      var exibicao = sessao && sessao.nome ? sessao.nome : usuarioFinal;
       if (elUserBig) {
-        elUserBig.textContent = usuarioFinal || "não identificado";
+        elUserBig.textContent = exibicao || "não identificado";
       }
       return usuarioFinal;
     }
