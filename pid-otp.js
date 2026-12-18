@@ -1,4 +1,7 @@
 (function () {
+  var DEFAULT_SESSION_MINUTES = 60; // 1 hora
+  var SESSION_KEY = "tjpa_pid_otp_session";
+
   var app = document.getElementById("pidLoginApp");
   if (!app || app.getAttribute("data-bound") === "1") return;
   app.setAttribute("data-bound", "1");
@@ -26,6 +29,61 @@
     busy: false,
     resendTimer: null
   };
+
+  function obterTtlMs() {
+    var raw = app.getAttribute("data-session-minutes");
+    var mins = Number(raw);
+    if (!isFinite(mins) || mins <= 0) mins = DEFAULT_SESSION_MINUTES;
+    return mins * 60 * 1000;
+  }
+
+  function navigateTo(url) {
+    if (!url) return;
+    try {
+      window.top.location.href = url;
+    } catch (e) {
+      window.location.href = url;
+    }
+  }
+
+  function lerSessaoAtiva() {
+    try {
+      var raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || !obj.email || !obj.exp) return null;
+      if (Date.now() >= Number(obj.exp)) {
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem("tjpa_pid_user");
+        return null;
+      }
+      return obj;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function salvarSessaoOtp(payload) {
+    var agora = Date.now();
+    var exp = agora + obterTtlMs();
+    var email = String(payload.email || "").trim().toLowerCase();
+    var registro = {
+      email: email,
+      nome: payload.nome || "",
+      pid: payload.pid || "",
+      token: payload.token || "",
+      issuedAt: agora,
+      exp: exp,
+      loginEm: new Date(agora).toISOString()
+    };
+
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(registro));
+      localStorage.setItem("tjpa_pid_user", email);
+      sessionStorage.setItem("tjpa_pid_user", email);
+      sessionStorage.setItem("pid_operador_sessao", JSON.stringify(registro));
+    } catch (e) {}
+  }
 
   function setText(el, val) {
     if (el) el.textContent = val;
@@ -221,19 +279,17 @@
           return;
         }
 
-        try {
-          sessionStorage.setItem("pid_operador_sessao", JSON.stringify({
-            email: state.email,
-            nome: data.nome || data.operador || "",
-            pid: data.pid || "",
-            token: data.token || data.sessionToken || "",
-            loginEm: new Date().toISOString()
-          }));
-        } catch (e) {}
+        var emailConfirmado = String(data.email || state.email || "").trim().toLowerCase();
+        salvarSessaoOtp({
+          email: emailConfirmado,
+          nome: data.nome || data.operador || "",
+          pid: data.pid || "",
+          token: data.token || data.sessionToken || ""
+        });
 
         showMsg(msgOtp, "Acesso liberado! Redirecionando...", true);
         setTimeout(function () {
-          if (nextUrl) window.location.href = nextUrl;
+          navigateTo(nextUrl);
         }, 600);
       })
       .catch(function (err) {
@@ -244,6 +300,12 @@
         }
         showMsg(msgOtp, (err && err.message) || "Erro ao validar o código.", false);
       });
+  }
+
+  // Se já existe sessão válida de 1h, pula o OTP e entra direto no registro
+  if (nextUrl && lerSessaoAtiva()) {
+    navigateTo(nextUrl);
+    return;
   }
 
   if (btnGo) btnGo.addEventListener("click", function () { if (!state.busy) sendOtp(false); });
