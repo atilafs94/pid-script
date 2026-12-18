@@ -204,13 +204,18 @@
       elStatus.style.borderColor = borda;
     }
 
-    function redirecionarParaLogin() {
+    function redirecionarParaLogin(forcadoPeloBotaoSair) {
       var loginUrl = (box.getAttribute("data-login-url") || "").trim();
       if (loginUrl.indexOf("http") === 0 || loginUrl.indexOf("/") === 0) {
+        var destino = loginUrl;
+        if (forcadoPeloBotaoSair) {
+          var sep = loginUrl.indexOf("?") === -1 ? "?" : "&";
+          destino = loginUrl + sep + "sair=1";
+        }
         try {
-          window.top.location.href = loginUrl;
+          window.top.location.href = destino;
         } catch (e) {
-          window.location.href = loginUrl;
+          window.location.href = destino;
         }
       } else if (elUserBig) {
         elUserBig.textContent = "sessão expirada";
@@ -350,9 +355,9 @@
 
     if (elBtnSair) {
       elBtnSair.addEventListener("click", function () {
-        // Mantém SESSION_KEY intacta até vencer 1h, para reentrar sem OTP
+        // Mantém SESSION_KEY intacta até vencer 1h, e manda ?sair=1 para evitar loop
         try { sessionStorage.removeItem("tjpa_pid_user"); } catch (e) {}
-        redirecionarParaLogin();
+        redirecionarParaLogin(true);
       });
     }
 
@@ -360,7 +365,7 @@
       var url = (box.getAttribute("data-url") || "").trim();
       var usuarioAtual = resolverUsuarioLogado();
       if (!usuarioAtual) {
-        redirecionarParaLogin();
+        redirecionarParaLogin(false);
         return;
       }
 
@@ -440,13 +445,13 @@
 
     var uInicial = resolverUsuarioLogado();
     if (!uInicial) {
-      redirecionarParaLogin();
+      redirecionarParaLogin(false);
       return true;
     }
 
     setInterval(function () {
       if (!lerSessaoEstruturada()) {
-        redirecionarParaLogin();
+        redirecionarParaLogin(false);
       }
     }, 60000);
 
