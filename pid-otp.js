@@ -46,23 +46,6 @@
     }
   }
 
-  function lerSessaoAtiva() {
-    try {
-      var raw = localStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      var obj = JSON.parse(raw);
-      if (!obj || !obj.email || !obj.exp) return null;
-      if (Date.now() >= Number(obj.exp)) {
-        localStorage.removeItem(SESSION_KEY);
-        localStorage.removeItem("tjpa_pid_user");
-        return null;
-      }
-      return obj;
-    } catch (e) {
-      return null;
-    }
-  }
-
   function salvarSessaoOtp(payload) {
     var agora = Date.now();
     var exp = agora + obterTtlMs();
@@ -207,14 +190,7 @@
         }
 
         if (!boxEntrar || !boxOtp) {
-          console.error("IDs OTP ausentes no DOM:", {
-            pidBoxEntrar: !!boxEntrar,
-            pidBoxOtp: !!boxOtp,
-            pidOtpEmailLbl: !!otpEmailLbl,
-            pidBtnReenviarOtp: !!btnReenviarOtp,
-            pidMsgOtp: !!msgOtp
-          });
-          showMsg(msgLogin, "Erro de estrutura da tela OTP (veja o console F12).", false);
+          showMsg(msgLogin, "Erro de estrutura da tela OTP.", false);
           return;
         }
 
@@ -302,16 +278,7 @@
       });
   }
 
-  // Se clicou em Sair (?sair=1), para na tela de login sem quicar de volta
-  var forcouSaida = false;
-  try {
-    forcouSaida = new URLSearchParams(window.location.search).get("sair") === "1";
-  } catch (e) {}
-
-  if (!forcouSaida && nextUrl && lerSessaoAtiva()) {
-    navigateTo(nextUrl);
-    return;
-  }
+  // Sem auto-redirect ao abrir a tela de login: zero chance de loop.
 
   if (btnGo) btnGo.addEventListener("click", function () { if (!state.busy) sendOtp(false); });
   if (inpEmail) inpEmail.addEventListener("keydown", function (e) {
