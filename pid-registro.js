@@ -1,4 +1,7 @@
 (function () {
+  var DEFAULT_SESSION_MINUTES = 60; // 1 hora
+  var SESSION_KEY = "tjpa_pid_otp_session";
+
   var pids = [
     ["pid.acara", "Acará — Acará (Quilombola)guajará miri"],
     ["pid.maniva", "Afuá — Rio Maniva"],
@@ -98,21 +101,77 @@
     "OUTROS": ["OUTROS SERVIÇOS"]
   };
 
-  function extrairUsuarioDeValor(raw) {
+  function obterTtlMs(box) {
+    var raw = box ? box.getAttribute("data-session-minutes") : "";
+    var mins = Number(raw);
+    if (!isFinite(mins) || mins <= 0) mins = DEFAULT_SESSION_MINUTES;
+    return mins * 60 * 1000;
+  }
+
+  function limparSessaoCompleta() {
+    var chaves = [
+      SESSION_KEY,
+      "tjpa_pid_user",
+      "pid_auth_session",
+      "pid_user_email",
+      "pid_otp_user",
+      "pid_user"
+    ];
+    for (var i = 0; i < chaves.length; i++) {
+      try { sessionStorage.removeItem(chaves[i]); } catch (e) {}
+      try { localStorage.removeItem(chaves[i]); } catch (e) {}
+    }
+  }
+
+  function lerSessaoEstruturada() {
+    try {
+      var raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || !obj.email || !obj.exp) return null;
+      if (Date.now() >= Number(obj.exp)) {
+        limparSessaoCompleta();
+        return null;
+      }
+      return {
+        email: String(obj.email).trim().toLowerCase(),
+        exp: Number(obj.exp),
+        issuedAt: Number(obj.issuedAt || Date.now())
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function gravarSessaoEstruturada(email, ttlMs, expExistente) {
+    var limpo = String(email || "").trim().toLowerCase();
+    if (!limpo) return null;
+    var agora = Date.now();
+    var exp = expExistente && Number(expExistente) > agora ? Number(expExistente) : agora + ttlMs;
+    var payload = { email: limpo, issuedAt: agora, exp: exp };
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+      localStorage.setItem("tjpa_pid_user", limpo);
+      sessionStorage.setItem("tjpa_pid_user", limpo);
+    } catch (e) {}
+    return payload;
+  }
+
+  function extrairUsuarioLegado(raw) {
     if (!raw) return "";
     var s = String(raw).trim();
     if (!s) return "";
     if (s.charAt(0) === "{") {
       try {
         var obj = JSON.parse(s);
-        if (obj.exp && Number(obj.exp) < Date.now()) return "";
-        if (obj.expiresAt && Number(obj.expiresAt) < Date.now()) return "";
-        return String(obj.email || obj.user || obj.usuario || obj.u || "").trim();
+        if (obj.exp && Number(obj.exp) <= Date.now()) return "";
+        if (obj.expiresAt && Number(obj.expiresAt) <= Date.now()) return "";
+        return String(obj.email || obj.user || obj.usuario || obj.u || "").trim().toLowerCase();
       } catch (e) {
         return "";
       }
     }
-    return s;
+    return s.toLowerCase();
   }
 
   function initRegistro() {
@@ -122,6 +181,7 @@
     if (box.getAttribute("data-reg-bound") === "1") return true;
     box.setAttribute("data-reg-bound", "1");
 
+    var ttlMs = obterTtlMs(box);
     var elUserBig = document.getElementById("pidLoggedUserBig");
     var elFiltro = document.getElementById("pidFiltro");
     var elUnidade = document.getElementById("pidUnidade");
@@ -139,69 +199,56 @@
       elStatus.style.borderColor = borda;
     }
 
+    function redirecionarParaLogin() {
+      var loginUrl = (box.getAttribute("data-login-url") || "").trim();
+      if (loginUrl.indexOf("http") === 0 || loginUrl.indexOf("/") === 0) {
+        try {
+          window.top.location.href = loginUrl;
+        } catch (e) {
+          window.location.href = loginUrl;
+        }
+      } else if (elUserBig) {
+        elUserBig.textContent = "sessão expirada";
+      }
+    }
+
     function resolverUsuarioLogado() {
-      var u = "";
-      var chaves = [
-        "tjpa_pid_user",
-        "pid_auth_session",
-        "pid_user_email",
-        "pid_otp_user",
-        "pid_user"
-      ];
+      var sessao = lerSessaoEstruturada();
+      var uParam = "";
 
       try {
         var params = new URLSearchParams(window.location.search);
-        u = (
+        uParam = (
           params.get("u") ||
           params.get("email") ||
           params.get("user") ||
           ""
-        ).trim();
+        ).trim().toLowerCase();
       } catch (e) {}
 
-      if (!u) {
-        for (var i = 0; i < chaves.length; i++) {
-          try {
-            u = extrairUsuarioDeValor(sessionStorage.getItem(chaves[i]));
-            if (u) break;
-          } catch (e) {}
+      if (uParam) {
+        var expPreservado = sessao && sessao.email === uParam ? sessao.exp : null;
+        sessao = gravarSessaoEstruturada(uParam, ttlMs, expPreservado);
+      } else if (!sessao) {
+        var chavesLegadas = ["tjpa_pid_user", "pid_auth_session", "pid_user_email", "pid_otp_user", "pid_user"];
+        for (var i = 0; i < chavesLegadas.length; i++) {
+          var val = "";
+          try { val = extrairUsuarioLegado(sessionStorage.getItem(chavesLegadas[i])); } catch (e) {}
+          if (!val) {
+            try { val = extrairUsuarioLegado(localStorage.getItem(chavesLegadas[i])); } catch (e) {}
+          }
+          if (val) {
+            sessao = gravarSessaoEstruturada(val, ttlMs, null);
+            break;
+          }
         }
       }
 
-      if (!u) {
-        for (var j = 0; j < chaves.length; j++) {
-          try {
-            u = extrairUsuarioDeValor(localStorage.getItem(chaves[j]));
-            if (u) break;
-          } catch (e) {}
-        }
-      }
-
-      if (u) {
-        try {
-          sessionStorage.setItem("tjpa_pid_user", u);
-          localStorage.setItem("tjpa_pid_user", u);
-        } catch (e) {}
-      }
-
+      var usuarioFinal = sessao ? sessao.email : "";
       if (elUserBig) {
-        elUserBig.textContent = u || "não identificado";
+        elUserBig.textContent = usuarioFinal || "não identificado";
       }
-      return u;
-    }
-
-    function limparSessao() {
-      var chaves = [
-        "tjpa_pid_user",
-        "pid_auth_session",
-        "pid_user_email",
-        "pid_otp_user",
-        "pid_user"
-      ];
-      for (var i = 0; i < chaves.length; i++) {
-        try { sessionStorage.removeItem(chaves[i]); } catch (e) {}
-        try { localStorage.removeItem(chaves[i]); } catch (e) {}
-      }
+      return usuarioFinal;
     }
 
     function popularPids(filtroTexto) {
@@ -287,23 +334,20 @@
 
     if (elBtnSair) {
       elBtnSair.addEventListener("click", function () {
-        limparSessao();
-        var loginUrl = (box.getAttribute("data-login-url") || "").trim();
-        if (loginUrl.indexOf("http") === 0 || loginUrl.indexOf("/") === 0) {
-          try {
-            window.top.location.href = loginUrl;
-          } catch (e) {
-            window.location.href = loginUrl;
-          }
-        } else if (elUserBig) {
-          elUserBig.textContent = "sessão encerrada";
-        }
+        // Mantém SESSION_KEY intacta até vencer 1h, para reentrar sem OTP
+        try { sessionStorage.removeItem("tjpa_pid_user"); } catch (e) {}
+        redirecionarParaLogin();
       });
     }
 
     elBtnSalvar.addEventListener("click", function () {
       var url = (box.getAttribute("data-url") || "").trim();
       var usuarioAtual = resolverUsuarioLogado();
+      if (!usuarioAtual) {
+        redirecionarParaLogin();
+        return;
+      }
+
       var pid = obterPidAtual();
       var elSol = document.getElementById("pidSolicitante");
       var elTel = document.getElementById("pidTelefone");
@@ -380,15 +424,15 @@
 
     var uInicial = resolverUsuarioLogado();
     if (!uInicial) {
-      var loginUrlInit = (box.getAttribute("data-login-url") || "").trim();
-      if (loginUrlInit.indexOf("http") === 0 || loginUrlInit.indexOf("/") === 0) {
-        try {
-          window.top.location.href = loginUrlInit;
-        } catch (e) {
-          window.location.href = loginUrlInit;
-        }
-      }
+      redirecionarParaLogin();
+      return true;
     }
+
+    setInterval(function () {
+      if (!lerSessaoEstruturada()) {
+        redirecionarParaLogin();
+      }
+    }, 60000);
 
     return true;
   }
