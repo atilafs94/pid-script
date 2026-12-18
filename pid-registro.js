@@ -101,6 +101,18 @@
     "OUTROS": ["OUTROS SERVIÇOS"]
   };
 
+  function extrairNome(obj) {
+    if (!obj || typeof obj !== "object") return "";
+    return String(
+      obj.nome ||
+      obj.operador ||
+      obj.name ||
+      obj.displayName ||
+      obj.fullName ||
+      ""
+    ).trim();
+  }
+
   function obterTtlMs(box) {
     var raw = box ? box.getAttribute("data-session-minutes") : "";
     var mins = Number(raw);
@@ -134,9 +146,16 @@
         limparSessaoCompleta();
         return null;
       }
+      var nome = extrairNome(obj);
+      if (!nome) {
+        try {
+          var rawSs = sessionStorage.getItem("pid_operador_sessao");
+          if (rawSs) nome = extrairNome(JSON.parse(rawSs));
+        } catch (e2) {}
+      }
       return {
         email: String(obj.email).trim().toLowerCase(),
-        nome: String(obj.nome || obj.operador || obj.name || "").trim(),
+        nome: nome,
         exp: Number(obj.exp),
         issuedAt: Number(obj.issuedAt || Date.now())
       };
@@ -170,7 +189,7 @@
         if (obj.exp && Number(obj.exp) <= Date.now()) return null;
         if (obj.expiresAt && Number(obj.expiresAt) <= Date.now()) return null;
         var email = String(obj.email || obj.user || obj.usuario || obj.u || "").trim().toLowerCase();
-        var nome = String(obj.nome || obj.operador || obj.name || "").trim();
+        var nome = extrairNome(obj);
         return email ? { email: email, nome: nome } : null;
       } catch (e) {
         return null;
@@ -195,6 +214,8 @@
     var elTipoServico = document.getElementById("pidTipoServico");
     var elBtnSair = document.getElementById("pidBtnSair");
     var elStatus = document.getElementById("pidStatusTag");
+    var saindo = false;
+    var sessaoTimer = null;
 
     function setStatus(texto, bg, cor, borda) {
       if (!elStatus) return;
@@ -205,44 +226,47 @@
     }
 
     function redirecionarParaLogin(forcadoPeloBotaoSair) {
+      if (saindo) return;
       var loginUrl = (box.getAttribute("data-login-url") || "").trim();
-      if (loginUrl.indexOf("http") === 0 || loginUrl.indexOf("/") === 0) {
-        var destino = loginUrl;
-        if (forcadoPeloBotaoSair) {
-          var sep = loginUrl.indexOf("?") === -1 ? "?" : "&";
-          destino = loginUrl + sep + "sair=1";
+      if (loginUrl.indexOf("http") !== 0 && loginUrl.indexOf("/") !== 0) {
+        if (elUserBig) elUserBig.textContent = "sessão expirada";
+        return;
+      }
+
+      if (sessaoTimer) {
+        clearInterval(sessaoTimer);
+        sessaoTimer = null;
+      }
+      saindo = true;
+
+      try { sessionStorage.removeItem("pid_redirect_guard"); } catch (e) {}
+      if (forcadoPeloBotaoSair) {
+        try { sessionStorage.setItem("pid_logout_ts", String(Date.now())); } catch (e) {}
+      }
+
+      var destino = loginUrl;
+      if (forcadoPeloBotaoSair && destino.indexOf("sair=1") === -1) {
+        var sep = destino.indexOf("?") === -1 ? "?" : "&";
+        destino = destino + sep + "sair=1";
+      }
+
+      try {
+        if (window.top && window.top.location && window.top.location.origin === window.location.origin) {
+          window.top.location.replace(destino);
+          return;
         }
-        try {
-          window.top.location.href = destino;
-        } catch (e) {
-          window.location.href = destino;
-        }
-      } else if (elUserBig) {
-        elUserBig.textContent = "sessão expirada";
+      } catch (e) {}
+      try {
+        window.location.replace(destino);
+      } catch (e2) {
+        window.location.href = destino;
       }
     }
 
     function resolverUsuarioLogado() {
       var sessao = lerSessaoEstruturada();
-      var uParam = "";
-      var nomeParam = "";
 
-      try {
-        var params = new URLSearchParams(window.location.search);
-        uParam = (
-          params.get("u") ||
-          params.get("email") ||
-          params.get("user") ||
-          ""
-        ).trim().toLowerCase();
-        nomeParam = (params.get("nome") || "").trim();
-      } catch (e) {}
-
-      if (uParam) {
-        var expPreservado = sessao && sessao.email === uParam ? sessao.exp : null;
-        var nomePreservado = nomeParam || (sessao && sessao.email === uParam ? sessao.nome : "");
-        sessao = gravarSessaoEstruturada(uParam, ttlMs, expPreservado, nomePreservado);
-      } else if (!sessao) {
+      if (!sessao) {
         var chavesLegadas = [
           "pid_operador_sessao",
           "tjpa_pid_user",
@@ -354,9 +378,12 @@
     }
 
     if (elBtnSair) {
-      elBtnSair.addEventListener("click", function () {
-        // Mantém SESSION_KEY intacta até vencer 1h, e manda ?sair=1 para evitar loop
-        try { sessionStorage.removeItem("tjpa_pid_user"); } catch (e) {}
+      elBtnSair.addEventListener("click", function (e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        try { sessionStorage.removeItem("tjpa_pid_user"); } catch (err) {}
         redirecionarParaLogin(true);
       });
     }
@@ -449,7 +476,7 @@
       return true;
     }
 
-    setInterval(function () {
+    sessaoTimer = setInterval(function () {
       if (!lerSessaoEstruturada()) {
         redirecionarParaLogin(false);
       }
