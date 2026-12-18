@@ -27,6 +27,10 @@
     resendTimer: null
   };
 
+  function setText(el, val) {
+    if (el) el.textContent = val;
+  }
+
   function showMsg(el, text, ok) {
     if (!el) return;
     el.style.display = "block";
@@ -62,11 +66,12 @@
   }
 
   function startResendCountdown(seconds) {
+    if (!btnReenviarOtp) return;
     if (state.resendTimer) clearInterval(state.resendTimer);
     var left = seconds;
     btnReenviarOtp.disabled = true;
     btnReenviarOtp.style.opacity = "0.55";
-    btnReenviarOtp.textContent = "Reenviar código (" + left + "s)";
+    setText(btnReenviarOtp, "Reenviar código (" + left + "s)");
 
     state.resendTimer = setInterval(function () {
       left -= 1;
@@ -75,9 +80,9 @@
         state.resendTimer = null;
         btnReenviarOtp.disabled = false;
         btnReenviarOtp.style.opacity = "1";
-        btnReenviarOtp.textContent = "Reenviar código";
+        setText(btnReenviarOtp, "Reenviar código");
       } else {
-        btnReenviarOtp.textContent = "Reenviar código (" + left + "s)";
+        setText(btnReenviarOtp, "Reenviar código (" + left + "s)");
       }
     }, 1000);
   }
@@ -103,10 +108,10 @@
   }
 
   function sendOtp(isResend) {
-    var email = isResend ? state.email : String(inpEmail.value || "").trim().toLowerCase();
+    var email = isResend ? state.email : String((inpEmail && inpEmail.value) || "").trim().toLowerCase();
     if (!isValidEmail(email)) {
       showMsg(msgLogin, "Informe um e-mail válido.", false);
-      inpEmail.focus();
+      if (inpEmail) inpEmail.focus();
       return;
     }
     if (!authUrl) {
@@ -116,9 +121,11 @@
 
     state.busy = true;
     var activeBtn = isResend ? btnReenviarOtp : btnGo;
-    var oldLabel = activeBtn.textContent;
-    activeBtn.disabled = true;
-    activeBtn.textContent = isResend ? "Reenviando..." : "Validando e-mail...";
+    var oldLabel = activeBtn ? activeBtn.textContent : "";
+    if (activeBtn) {
+      activeBtn.disabled = true;
+      setText(activeBtn, isResend ? "Reenviando..." : "Validando e-mail...");
+    }
     clearMsg(msgLogin);
     clearMsg(msgOtp);
 
@@ -130,8 +137,10 @@
     })
       .then(function (data) {
         state.busy = false;
-        activeBtn.disabled = false;
-        activeBtn.textContent = oldLabel;
+        if (activeBtn) {
+          activeBtn.disabled = false;
+          setText(activeBtn, oldLabel);
+        }
 
         var autorizado = data.ok !== false && data.autorizado !== false && data.authorized !== false;
         if (!autorizado) {
@@ -139,9 +148,21 @@
           return;
         }
 
+        if (!boxEntrar || !boxOtp) {
+          console.error("IDs OTP ausentes no DOM:", {
+            pidBoxEntrar: !!boxEntrar,
+            pidBoxOtp: !!boxOtp,
+            pidOtpEmailLbl: !!otpEmailLbl,
+            pidBtnReenviarOtp: !!btnReenviarOtp,
+            pidMsgOtp: !!msgOtp
+          });
+          showMsg(msgLogin, "Erro de estrutura da tela OTP (veja o console F12).", false);
+          return;
+        }
+
         state.email = email;
         state.challengeToken = data.challengeToken || data.token || "";
-        otpEmailLbl.textContent = email;
+        setText(otpEmailLbl, email);
 
         boxEntrar.style.display = "none";
         boxOtp.style.display = "block";
@@ -151,9 +172,11 @@
       })
       .catch(function (err) {
         state.busy = false;
-        activeBtn.disabled = false;
-        activeBtn.textContent = oldLabel;
-        showMsg(isResend ? msgOtp : msgLogin, err.message || "Falha ao conectar com a automação.", false);
+        if (activeBtn) {
+          activeBtn.disabled = false;
+          setText(activeBtn, oldLabel);
+        }
+        showMsg(isResend ? msgOtp : msgLogin, (err && err.message) || "Falha ao conectar com a automação.", false);
       });
   }
 
@@ -170,8 +193,10 @@
     }
 
     state.busy = true;
-    btnVerifyOtp.disabled = true;
-    btnVerifyOtp.textContent = "Validando...";
+    if (btnVerifyOtp) {
+      btnVerifyOtp.disabled = true;
+      setText(btnVerifyOtp, "Validando...");
+    }
     clearMsg(msgOtp);
 
     postJson(otpUrl, {
@@ -184,8 +209,10 @@
     })
       .then(function (data) {
         state.busy = false;
-        btnVerifyOtp.disabled = false;
-        btnVerifyOtp.textContent = "Validar e Entrar no Sistema";
+        if (btnVerifyOtp) {
+          btnVerifyOtp.disabled = false;
+          setText(btnVerifyOtp, "Validar e Entrar no Sistema");
+        }
 
         var valido = data.valid === true || data.valido === true || data.ok === true;
         if (!valido) {
@@ -211,9 +238,11 @@
       })
       .catch(function (err) {
         state.busy = false;
-        btnVerifyOtp.disabled = false;
-        btnVerifyOtp.textContent = "Validar e Entrar no Sistema";
-        showMsg(msgOtp, err.message || "Erro ao validar o código.", false);
+        if (btnVerifyOtp) {
+          btnVerifyOtp.disabled = false;
+          setText(btnVerifyOtp, "Validar e Entrar no Sistema");
+        }
+        showMsg(msgOtp, (err && err.message) || "Erro ao validar o código.", false);
       });
   }
 
@@ -230,10 +259,10 @@
   if (btnVoltarEmail) {
     btnVoltarEmail.addEventListener("click", function () {
       if (state.resendTimer) clearInterval(state.resendTimer);
-      boxOtp.style.display = "none";
-      boxEntrar.style.display = "block";
+      if (boxOtp) boxOtp.style.display = "none";
+      if (boxEntrar) boxEntrar.style.display = "block";
       clearMsg(msgOtp);
-      inpEmail.focus();
+      if (inpEmail) inpEmail.focus();
     });
   }
 
@@ -252,7 +281,7 @@
       if (!clean) return;
       e.preventDefault();
       for (var i = 0; i < otpDigits.length; i++) otpDigits[i].value = clean.charAt(i) || "";
-      otpDigits[Math.min(clean.length, 5)].focus();
+      if (otpDigits[Math.min(clean.length, 5)]) otpDigits[Math.min(clean.length, 5)].focus();
       if (clean.length === 6 && !state.busy) verifyOtp();
     });
   });
